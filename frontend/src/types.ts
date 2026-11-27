@@ -88,3 +88,28 @@ export interface Movement {
   reason: string | null;
   created_at: string;
 }
+
+export interface ImportSummary {
+  id: number;
+  filename: string;
+  created_at: string;
+  rows_total: number;
+  rows_imported: number;
+  rows_duplicate: number;
+  rows_rejected: number;
+}
+
+export interface ImportReport extends ImportSummary {
+  ignored_columns: string[];
+  issues: { row: number; kind: "error" | "duplicate"; message: string }[];
+  issues_truncated: boolean;
+}
+
+export interface Sale {
+  id: number;
+  product_id: number;
+  product_name: string;
+  sale_date: string;
+  quantity: string;
+  unit_price: string | null;
+}

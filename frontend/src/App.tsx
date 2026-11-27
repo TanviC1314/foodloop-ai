@@ -8,6 +8,7 @@ import AuthPage from "./pages/AuthPage";
 import BusinessSetupPage from "./pages/BusinessSetupPage";
 import HistoryPage from "./pages/HistoryPage";
 import ProductsPage from "./pages/ProductsPage";
+import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
 import type { User } from "./types";
 
@@ -39,6 +40,9 @@ function OwnerArea() {
           <NavLink to="/products" className={navClass}>
             Products
           </NavLink>
+          <NavLink to="/sales" className={navClass}>
+            Sales
+          </NavLink>
           <NavLink to="/history" className={navClass}>
             History
           </NavLink>
@@ -47,6 +51,7 @@ function OwnerArea() {
       <Routes>
         <Route path="/" element={<StockPage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/sales" element={<SalesPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

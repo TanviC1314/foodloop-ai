@@ -3,11 +3,14 @@ import type {
   BatchInput,
   Business,
   BusinessInput,
+  ImportReport,
+  ImportSummary,
   Movement,
   MovementInput,
   Product,
   ProductInput,
   Role,
+  Sale,
   Session,
   User,
 } from "../types";
@@ -44,4 +47,16 @@ export const inventoryApi = {
     http.post<Batch>(`/inventory/${id}/movements`, body).then(data),
   remove: (id: number) => http.delete(`/inventory/${id}`),
   movements: () => http.get<Movement[]>("/inventory/movements?limit=100").then(data),
+};
+
+export const salesApi = {
+  upload: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    // Large files take longer than an ordinary request.
+    return http.post<ImportReport>("/sales/imports", form, { timeout: 60_000 }).then(data);
+  },
+  imports: () => http.get<ImportSummary[]>("/sales/imports").then(data),
+  report: (id: number) => http.get<ImportReport>(`/sales/imports/${id}`).then(data),
+  recent: () => http.get<Sale[]>("/sales?limit=50").then(data),
 };
