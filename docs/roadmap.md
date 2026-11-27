@@ -6,8 +6,8 @@ Boxes are ticked only when the work is implemented and tested.
 
 - [x] Authentication, roles and business profile (`feat: add authentication and business profile API`)
 - [x] Products, stock batches and movement history (`feat: add inventory management API`)
-- [ ] Web client for sign-in and inventory (`feat: add inventory web client`)
-- [ ] Docker Compose setup (`chore: add Docker Compose setup`)
+- [x] Web client for sign-in and inventory (`feat: add inventory web client`)
+- [x] Docker Compose setup (`chore: add Docker Compose setup`)
 - [ ] Sales records and CSV import with a sample file (`feat: implement sales CSV import`)
 - [ ] Labelled synthetic data generator (`feat: add synthetic sales generator`)
 - [ ] Baseline demand forecast with time-based evaluation (`feat: add demand forecast baseline`)
