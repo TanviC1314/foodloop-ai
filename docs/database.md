@@ -12,8 +12,8 @@ migration exists. **Designed** means the table is planned and may still change.
 | `products` | Catalogue entry per business | Implemented |
 | `inventory_batches` | Stock with a quantity and expiry date | Implemented |
 | `inventory_movements` | Append-only stock history | Implemented |
-| `sales_imports` | One row per uploaded CSV with its error report | Designed |
-| `sales` | Daily quantity sold per product | Designed |
+| `sales_imports` | One row per uploaded CSV with its error report | Implemented |
+| `sales` | Daily quantity sold per product | Implemented |
 | `forecasts` | Demand, surplus and risk per product and run | Designed |
 | `charities` | Partner profile, capacity, storage, collection hours | Designed |
 | `charity_categories` | Food categories a charity accepts | Designed |
@@ -97,6 +97,17 @@ erDiagram
         string reason
         datetime created_at
     }
+    sales_imports {
+        int id PK
+        int business_id FK
+        int uploaded_by FK
+        string filename
+        int rows_total
+        int rows_imported
+        int rows_duplicate
+        int rows_rejected
+        json issues
+    }
     sales {
         int id PK
         int product_id FK
@@ -135,5 +146,5 @@ Tables without a column block above are specified when their migration is writte
   constraints.
 - Product names are unique per business, ignoring case, among non-archived products.
 - Movements are never updated or deleted by the application.
-- Planned: `sales (product_id, sale_date)` unique, and a partial unique index so a listing
-  has at most one accepted request.
+- `sales (product_id, sale_date)` is unique, and quantities and prices cannot be negative.
+- Planned: a partial unique index so a listing has at most one accepted request.

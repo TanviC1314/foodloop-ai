@@ -2,8 +2,8 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 in progress.** Accounts, business profiles and expiry-aware inventory
-> work today. Sales import, forecasting, donations, matching and the dashboard are not
+> **Status: Phase 1 in progress.** Accounts, business profiles, expiry-aware inventory and
+> sales CSV import work today. Forecasting, donations, matching and the dashboard are not
 > built yet. The [roadmap](docs/roadmap.md) is the source of truth.
 
 ## The problem
@@ -33,7 +33,8 @@ expiry-dated batches and every change is recorded.
 | Products and expiry-dated stock batches | Working |
 | Waste, corrections and removal with full movement history | Working |
 | Expired and expiring-soon flags (3-day window) | Working |
-| Sales history and CSV import | Planned |
+| Sales CSV import with row-by-row validation and duplicate handling | Working |
+| Stock CSV import | Planned |
 | Demand forecast and surplus estimate | Planned |
 | Donation listings, charity matching and workflow | Planned |
 | Dashboard and notifications | Planned |
@@ -102,6 +103,15 @@ Stop it with `docker compose down`. Adding `-v` also deletes the database.
 3. Under **Stock**, add a batch that expires in two days. It is flagged for attention.
 4. Choose **Manage** and throw away more than you have: the change is refused.
 5. Record a smaller amount and check **History**.
+
+### Try the sales import
+
+Add the four products listed in [data/sample](data/sample/README.md), then upload
+`sales_synthetic.csv` and `sales_with_errors.csv` under **Sales**. The data is synthetic.
+
+An import saves every valid new row and reports the others by line number. A product and
+day that is already recorded is never overwritten. Imports are history only: they do not
+reduce current stock, which you maintain on the **Stock** screen.
 
 ## Local development
 
@@ -187,6 +197,9 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET`, `POST /inventory`; `PUT`, `DELETE /inventory/{batch_id}` | Stock batches |
 | `POST /inventory/{batch_id}/movements` | Record waste or a correction |
 | `GET /inventory/movements` | Movement history |
+| `POST /sales/imports` | Upload a sales CSV (multipart field `file`) |
+| `GET /sales/imports`, `GET /sales/imports/{id}` | Past imports and their reports |
+| `GET /sales` | Recorded daily sales |
 | `GET /health` | API and database check |
 
 ## Screenshots
@@ -200,6 +213,9 @@ To be added when the Phase 1 workflow is complete.
 ## Limitations
 
 - Phase 1 is incomplete: there is no prediction or donation functionality yet.
+- A wrong import cannot yet be undone or edited, and sales can only arrive by CSV.
+- Sales files need one row per product per day; transaction-level exports must be
+  totalled first. Dates must be `YYYY-MM-DD`.
 - Sign-in has no password reset, refresh tokens or rate limiting, and the web client keeps
   the token in `localStorage`. Do not expose this to the public internet yet.
 - One business per owner account, and one timezone per installation.
