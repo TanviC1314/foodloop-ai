@@ -1,0 +1,47 @@
+import type {
+  Batch,
+  BatchInput,
+  Business,
+  BusinessInput,
+  Movement,
+  MovementInput,
+  Product,
+  ProductInput,
+  Role,
+  Session,
+  User,
+} from "../types";
+import { http } from "./client";
+
+const data = <T>(response: { data: T }) => response.data;
+
+export const authApi = {
+  login: (email: string, password: string) =>
+    http.post<Session>("/auth/login", { email, password }).then(data),
+  register: (body: { email: string; password: string; full_name: string; role: Role }) =>
+    http.post<Session>("/auth/register", body).then(data),
+  me: () => http.get<User>("/auth/me").then(data),
+};
+
+export const businessApi = {
+  mine: () => http.get<Business>("/businesses/me").then(data),
+  create: (body: BusinessInput) => http.post<Business>("/businesses", body).then(data),
+};
+
+export const productApi = {
+  list: () => http.get<Product[]>("/products").then(data),
+  create: (body: ProductInput) => http.post<Product>("/products", body).then(data),
+  update: (id: number, body: ProductInput) => http.put<Product>(`/products/${id}`, body).then(data),
+  remove: (id: number) => http.delete(`/products/${id}`),
+};
+
+export const inventoryApi = {
+  list: () => http.get<Batch[]>("/inventory").then(data),
+  create: (body: BatchInput) => http.post<Batch>("/inventory", body).then(data),
+  updateDates: (id: number, body: Pick<BatchInput, "received_date" | "expiry_date">) =>
+    http.put<Batch>(`/inventory/${id}`, body).then(data),
+  move: (id: number, body: MovementInput) =>
+    http.post<Batch>(`/inventory/${id}/movements`, body).then(data),
+  remove: (id: number) => http.delete(`/inventory/${id}`),
+  movements: () => http.get<Movement[]>("/inventory/movements?limit=100").then(data),
+};
