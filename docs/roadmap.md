@@ -1,0 +1,28 @@
+# Roadmap
+
+Boxes are ticked only when the work is implemented and tested.
+
+## Phase 1: core MVP
+
+- [ ] Authentication, roles and business profile (`feat: add authentication and business profile API`)
+- [ ] Products, stock batches and movement history (`feat: add inventory management API`)
+- [ ] Web client for sign-in and inventory (`feat: add inventory web client`)
+- [ ] Docker Compose setup (`chore: add Docker Compose setup`)
+- [ ] Sales records and CSV import with a sample file (`feat: implement sales CSV import`)
+- [ ] Labelled synthetic data generator (`feat: add synthetic sales generator`)
+- [ ] Baseline demand forecast with time-based evaluation (`feat: add demand forecast baseline`)
+- [ ] Batch-level surplus and expiry risk (`feat: add surplus prediction`)
+- [ ] Charity profiles and donation listings (`feat: add charity profiles and donation listings`)
+- [ ] Charity matching with explanations (`feat: create donation matching service`)
+- [ ] Acceptance, scheduling, status history (`feat: add donation workflow`)
+- [ ] Dashboard from database data (`feat: add dashboard`)
+
+## Phase 2: intelligence and optimisation
+
+Gradient-boosted model compared against the baseline, distance-aware matching, collection
+time suggestions, in-app notifications, donation analytics, admin views.
+
+## Phase 3: production readiness
+
+Authentication hardening, CI with GitHub Actions, logging and monitoring, performance,
+cloud deployment, pilot with a real shop or charity, documented limitations.

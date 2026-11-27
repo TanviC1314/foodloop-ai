@@ -1,0 +1,55 @@
+# Requirements analysis
+
+## The problem
+
+Small food businesses usually discover surplus at closing time, when it is too late to
+discount or donate it. FoodLoop AI has to answer one question early enough to act on it:
+
+> Which stock is unlikely to sell before it expires, how much of it, and who can take it?
+
+An inventory system records what is on the shelf. FoodLoop adds a forecast of what will
+leave the shelf, compares the two per batch and expiry date, and turns the difference into
+a donation with a tracked lifecycle.
+
+## Core flow
+
+1. A shop records products, stock batches (each with an expiry date) and sales.
+2. A forecast estimates daily demand per product.
+3. Demand is consumed against batches, earliest expiry first. What is left at expiry is
+   the predicted surplus.
+4. The shop turns a surplus batch into a donation listing.
+5. Eligible charities are ranked; one accepts, collects and completes the donation.
+
+Every step depends on the one before it, so Phase 1 is built in that order.
+
+## Decisions taken to resolve open points
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Stock granularity | Stock is held in **batches**; a product has many | Expiry belongs to a delivery or bake, not to a product |
+| Stock changes | Quantity changes only through **movements** | Gives a complete history; no silent edits |
+| Deleting | Products and batches are archived, not erased | History must survive for forecasting and audit |
+| Businesses per owner | One | Keeps ownership checks simple; can be relaxed later |
+| Admin accounts | Never self-registered | Created by an operator |
+| Sales history | One row per product per day | Matches the forecasting grain and makes duplicates unambiguous |
+| Donation listing | One batch per listing | Simple matching in Phase 1 |
+| Listed stock | Reserved when listed, released on cancel or expiry | Prevents selling or listing the same food twice |
+| Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |
+| Authentication | Email and password with JWT, roles enforced from Phase 1 | Ownership cannot be retrofitted safely; hardening is Phase 3 |
+
+## Food safety boundaries
+
+- An expired batch can never be listed for donation.
+- Chilled and frozen products can only be matched to partners with that storage.
+- A product can be marked as not donatable.
+- The software supports a decision. The business remains responsible for judging whether
+  food is safe to give away; "use by" and "best before" rules differ by country.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| No real sales data | Clearly labelled synthetic generator; no real-world claims |
+| Very short history per product | Baseline model first; report when data is too thin to evaluate |
+| Stock-outs hide true demand | Documented limitation; sales are a lower bound on demand |
+| Concurrent stock changes or acceptances | Row locks and database constraints |
