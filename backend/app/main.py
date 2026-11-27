@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import auth, businesses, inventory, products
+from app.api import auth, businesses, inventory, products, sales
 from app.api.deps import DbSession
 from app.core.config import get_settings
 from app.core.errors import DomainError
@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     api.include_router(businesses.router)
     api.include_router(products.router)
     api.include_router(inventory.router)
+    api.include_router(sales.router)
     app.include_router(api)
     return app
 

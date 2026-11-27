@@ -1,10 +1,11 @@
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.models.business import Business
 from app.models.inventory import InventoryBatch, Product
+from app.models.sales import Sale
 from app.schemas.inventory import ProductRequest
 
 
@@ -42,9 +43,16 @@ def update_product(
     db: Session, business: Business, product_id: int, data: ProductRequest
 ) -> Product:
     product = get_product(db, business, product_id, lock=True)
-    has_history = db.scalar(select(exists().where(InventoryBatch.product_id == product.id)))
+    has_history = db.scalar(
+        select(
+            or_(
+                exists().where(InventoryBatch.product_id == product.id),
+                exists().where(Sale.product_id == product.id),
+            )
+        )
+    )
     if data.unit != product.unit and has_history:
-        raise ConflictError("The unit cannot change once stock has been recorded")
+        raise ConflictError("The unit cannot change once stock or sales have been recorded")
     for field, value in data.model_dump().items():
         setattr(product, field, value)
     _commit_unique_name(db)

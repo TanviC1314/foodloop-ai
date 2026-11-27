@@ -1,0 +1,11 @@
+date,product_name,quantity_sold,unit_price
+2026-11-01,Butter croissant,22,2.50
+2026-11-01,Sourdough loaf,11,4.80
+2026-11-01,Sourdough loaf,11,4.80
+2026-10-31,Butter croissant,99,2.50
+01/11/2026,Greek yoghurt,8,1.40
+2026-11-01,Banana bread,5,3.00
+2026-11-01,Greek yoghurt,-3,1.40
+2026-11-01,Chicken sandwich,,4.20
+2026-11-02,Chicken sandwich,6,4.20
+2026-11-02,Chicken sandwich,9,4.20

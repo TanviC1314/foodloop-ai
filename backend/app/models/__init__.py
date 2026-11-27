@@ -9,6 +9,7 @@ from app.models.inventory import (
     StorageRequirement,
     Unit,
 )
+from app.models.sales import Sale, SalesImport
 from app.models.user import User, UserRole
 
 __all__ = [
@@ -20,6 +21,8 @@ __all__ = [
     "MovementType",
     "Product",
     "ProductCategory",
+    "Sale",
+    "SalesImport",
     "StorageRequirement",
     "Unit",
     "User",
