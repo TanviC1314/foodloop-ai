@@ -4,7 +4,7 @@ Boxes are ticked only when the work is implemented and tested.
 
 ## Phase 1: core MVP
 
-- [ ] Authentication, roles and business profile (`feat: add authentication and business profile API`)
+- [x] Authentication, roles and business profile (`feat: add authentication and business profile API`)
 - [ ] Products, stock batches and movement history (`feat: add inventory management API`)
 - [ ] Web client for sign-in and inventory (`feat: add inventory web client`)
 - [ ] Docker Compose setup (`chore: add Docker Compose setup`)
