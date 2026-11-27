@@ -1,9 +1,11 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 
-TODAY = date.today()
+from app.core import clock
+
+TODAY = clock.today()
 CROISSANT = {
     "name": "Croissant",
     "category": "bakery",

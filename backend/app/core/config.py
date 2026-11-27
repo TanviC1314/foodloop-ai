@@ -1,7 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import available_timezones
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -16,6 +17,14 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     access_token_expire_minutes: int = 60
     cors_origins: str = "http://localhost:5173"
+    app_timezone: str = "UTC"
+
+    @field_validator("app_timezone")
+    @classmethod
+    def known_timezone(cls, value: str) -> str:
+        if value not in available_timezones():
+            raise ValueError(f"Unknown timezone: {value}")
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:

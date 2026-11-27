@@ -4,6 +4,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
+from app.core import clock
 from app.models.inventory import (
     MovementType,
     ProductCategory,
@@ -42,7 +43,7 @@ class BatchCreateRequest(RequestModel):
     product_id: int
     quantity: PositiveQuantity
     expiry_date: date
-    received_date: date = Field(default_factory=date.today)
+    received_date: date = Field(default_factory=clock.today)
 
 
 class BatchUpdateRequest(RequestModel):

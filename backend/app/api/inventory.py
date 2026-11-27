@@ -1,9 +1,9 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentBusiness, CurrentOwner, DbSession
+from app.core import clock
 from app.models.inventory import InventoryBatch, InventoryMovement
 from app.schemas.inventory import (
     BatchCreateRequest,
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/inventory", tags=["inventory"])
 
 
 def _batch_response(batch: InventoryBatch) -> BatchResponse:
-    today = date.today()
+    today = clock.today()
     return BatchResponse(
         id=batch.id,
         product=ProductResponse.model_validate(batch.product),

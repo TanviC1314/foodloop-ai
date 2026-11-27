@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
+from app.core import clock
 from app.core.errors import BusinessRuleError, NotFoundError
 from app.models.business import Business
 from app.models.inventory import InventoryBatch, InventoryMovement, MovementType, Product
@@ -143,7 +144,7 @@ def _apply_movement(
 
 
 def _check_dates(received_date: date, expiry_date: date) -> None:
-    if received_date > date.today():
+    if received_date > clock.today():
         raise BusinessRuleError("The received date cannot be in the future")
     if expiry_date < received_date:
         raise BusinessRuleError("The expiry date cannot be before the received date")
