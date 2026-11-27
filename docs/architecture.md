@@ -43,5 +43,6 @@ flowchart LR
 
 ## Background work
 
-Not implemented yet. Expiring listings and collection reminders need a scheduled job. Phase 1 will expire stale
-listings when they are read; a small scheduler is added with notifications in Phase 2.
+Not implemented yet. Expiring listings and collection reminders need a scheduled job.
+Phase 1 will expire stale listings when they are read; a small scheduler is added with
+notifications in Phase 2.
