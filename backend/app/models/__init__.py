@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.business import Business, BusinessType
+from app.models.forecast import Forecast, ForecastBatch, ForecastRun, ForecastStatus
 from app.models.inventory import (
     InventoryBatch,
     InventoryMovement,
@@ -16,6 +17,10 @@ __all__ = [
     "Base",
     "Business",
     "BusinessType",
+    "Forecast",
+    "ForecastBatch",
+    "ForecastRun",
+    "ForecastStatus",
     "InventoryBatch",
     "InventoryMovement",
     "MovementType",
