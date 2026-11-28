@@ -113,17 +113,18 @@ def should_order_less(outlooks: Sequence[Outlook]) -> bool:
 def _recommend(batch: Batch, surplus: float, days: int, donatable: bool) -> tuple[Action, str]:
     if surplus <= 0:
         return Action.NONE, "Expected to sell before it expires."
+    # Worded to read correctly for one item or many.
     finding = (
-        f"About {_amount(surplus)} of {_amount(batch.quantity)} are unlikely to sell "
-        f"before it expires {_when(days)}."
+        f"Likely unsold: about {_amount(surplus)} of {_amount(batch.quantity)}. "
+        f"Expires {_when(days)}."
     )
     if not donatable:
-        return Action.MARKDOWN, f"{finding} This product is not donatable, so discount it."
+        return Action.MARKDOWN, f"{finding} Not a donatable product, so discount it."
     if days <= DONATE_WITHIN_DAYS:
-        return Action.DONATE, f"{finding} Offer them for donation now so they can be collected."
+        return Action.DONATE, f"{finding} Offer for donation now to allow time for collection."
     return (
         Action.MARKDOWN,
-        f"{finding} There is still time to discount them; donate what remains "
+        f"{finding} There is still time to discount; donate any remainder "
         f"{DONATE_WITHIN_DAYS} days before expiry.",
     )
 

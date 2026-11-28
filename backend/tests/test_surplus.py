@@ -81,7 +81,7 @@ def test_action_depends_on_time_left_and_whether_it_can_be_donated(expires_in, d
     [outlook] = assess([Batch(1, 20, day(expires_in))], demand(*[2] * 7), donatable=donatable)
 
     assert outlook.action == action
-    assert f"About {20 - 2 * (expires_in + 1)} of 20" in outlook.reason
+    assert f"about {20 - 2 * (expires_in + 1)} of 20." in outlook.reason
 
 
 def test_stock_that_should_sell_needs_no_action():
@@ -113,4 +113,4 @@ def test_ordering_less_is_suggested_from_a_fifth_unsold(sales, expected):
 def test_large_and_fractional_quantities_read_naturally():
     [outlook] = assess([Batch(1, 1234567.5, day(0))], demand(0), whole_units=False)
 
-    assert "About 1234567.5 of 1234567.5 are" in outlook.reason
+    assert "about 1234567.5 of 1234567.5." in outlook.reason

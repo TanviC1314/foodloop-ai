@@ -70,7 +70,7 @@ def test_surplus_is_predicted_from_sales_stock_and_expiry(client, owner):
     assert [d["quantity"] for d in result["daily_demand"]] == [10, 10, 10]
     [outlook] = result["batches"]
     assert (outlook["batch_id"], outlook["action"]) == (batch, "donate")
-    assert "About 5 of 25" in outlook["reason"]
+    assert "about 5 of 25." in outlook["reason"]
     assert any("ordering or making less" in note for note in result["notes"])
 
 
