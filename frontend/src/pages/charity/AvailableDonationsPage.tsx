@@ -1,8 +1,9 @@
+import { useNavigate } from "react-router";
 import { donationApi } from "../../api/endpoints";
 import { Button, Card, ErrorMessage } from "../../components/ui";
 import { formatDateTime, formatQuantity, label } from "../../format";
-import { useResource } from "../../hooks";
-import type { Blocker } from "../../types";
+import { useAction, useResource } from "../../hooks";
+import type { AvailableDonation, Blocker } from "../../types";
 
 const charityWording: Record<Blocker, string> = {
   city: "in another city",
@@ -14,19 +15,35 @@ const charityWording: Record<Blocker, string> = {
 export default function AvailableDonationsPage() {
   const { data, error, reload } = useResource(donationApi.available);
   const excluded = Object.entries(data?.not_matched ?? {}) as [Blocker, number][];
+  const action = useAction();
+  const navigate = useNavigate();
+
+  const accept = (donation: AvailableDonation) => {
+    const what = `${formatQuantity(donation.quantity)} ${donation.unit} of ${donation.product_name}`;
+    if (!window.confirm(`Accept ${what}? The shop will expect you to collect it.`)) return;
+    void action.run(async () => {
+      try {
+        await donationApi.accept(donation.id);
+      } catch (cause) {
+        // Someone else may have taken it: show the current list with the message.
+        await reload();
+        throw cause;
+      }
+      navigate("/collections");
+    });
+  };
 
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm text-stone-600">
-          Open listings that fit your profile, most urgent first. Accepting a donation is not
-          possible yet.
+          Open listings that fit your profile, most urgent first.
         </p>
         <Button variant="secondary" onClick={() => void reload()}>
           Refresh
         </Button>
       </div>
-      <ErrorMessage message={error} />
+      <ErrorMessage message={action.error || error} />
       {data?.listings.length === 0 && (
         <p className="text-sm text-stone-500">Nothing that fits your profile right now.</p>
       )}
@@ -47,6 +64,9 @@ export default function AvailableDonationsPage() {
           <p className="mt-2 text-xs text-stone-500">
             Why you see this: {donation.match.reasons.join(" · ")}
           </p>
+          <Button className="mt-3" disabled={action.busy} onClick={() => accept(donation)}>
+            Accept
+          </Button>
         </Card>
       ))}
       {!!data?.not_matched_count && (

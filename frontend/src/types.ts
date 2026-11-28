@@ -218,6 +218,27 @@ export interface Donation extends DonatedFood {
     note: string | null;
     created_at: string;
   }[];
+  collection: {
+    charity_name: string;
+    address: string;
+    city: string;
+    scheduled_at: string | null;
+    collector_name: string | null;
+  } | null;
+  overdue: boolean;
+}
+
+export interface Claim extends DonatedFood {
+  request_status: "active" | "withdrawn" | "cancelled";
+  status: DonationStatus | null;
+  business_name: string;
+  city: string;
+  address: string | null;
+  scheduled_at: string | null;
+  collector_name: string | null;
+  first_collection_from: string | null;
+  overdue: boolean;
+  closing_note: string | null;
 }
 
 export type Blocker = "city" | "category" | "storage" | "hours";

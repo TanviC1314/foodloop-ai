@@ -2,6 +2,7 @@ import type {
   AvailableDonations,
   Charity,
   CharityInput,
+  Claim,
   Donation,
   DonationInput,
   Batch,
@@ -83,7 +84,20 @@ export const charityApi = {
 export const donationApi = {
   list: () => http.get<Donation[]>("/donations").then(data),
   create: (body: DonationInput) => http.post<Donation>("/donations", body).then(data),
-  cancel: (id: number) => http.post<Donation>(`/donations/${id}/cancel`, {}).then(data),
+  cancel: (id: number, reason?: string) =>
+    http.post<Donation>(`/donations/${id}/cancel`, { reason: reason ?? null }).then(data),
+  markCollected: (id: number) => http.post<Donation>(`/donations/${id}/mark-collected`).then(data),
+  complete: (id: number) => http.post<Donation>(`/donations/${id}/complete`).then(data),
+  accept: (id: number) => http.post<Claim>(`/donations/${id}/accept`).then(data),
   available: () => http.get<AvailableDonations>("/donations/available").then(data),
   matches: (id: number) => http.get<ListingMatches>(`/donations/${id}/matches`).then(data),
+};
+
+export const claimApi = {
+  list: () => http.get<Claim[]>("/claims").then(data),
+  schedule: (id: number, scheduled_at: string, collector_name: string) =>
+    http.post<Claim>(`/claims/${id}/schedule`, { scheduled_at, collector_name }).then(data),
+  withdraw: (id: number) => http.post<Claim>(`/claims/${id}/withdraw`, {}).then(data),
+  confirmCollection: (id: number) =>
+    http.post<Claim>(`/claims/${id}/confirm-collection`).then(data),
 };

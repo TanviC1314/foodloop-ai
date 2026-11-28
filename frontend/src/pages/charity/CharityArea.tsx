@@ -6,6 +6,7 @@ import { useResource } from "../../hooks";
 import { navClass } from "../../navigation";
 import AvailableDonationsPage from "./AvailableDonationsPage";
 import CharityProfileForm from "./CharityProfileForm";
+import ClaimsPage from "./ClaimsPage";
 
 /** `null` means the organisation has not been registered yet. */
 const loadCharity = () =>
@@ -29,6 +30,9 @@ export default function CharityArea() {
           <NavLink to="/" end className={navClass}>
             Available
           </NavLink>
+          <NavLink to="/collections" className={navClass}>
+            My collections
+          </NavLink>
           <NavLink to="/profile" className={navClass}>
             Profile
           </NavLink>
@@ -36,6 +40,7 @@ export default function CharityArea() {
       </div>
       <Routes>
         <Route path="/" element={<AvailableDonationsPage />} />
+        <Route path="/collections" element={<ClaimsPage />} />
         <Route
           path="/profile"
           element={<CharityProfileForm charity={charity.data} onSaved={charity.reload} />}
