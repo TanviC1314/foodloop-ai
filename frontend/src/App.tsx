@@ -10,6 +10,7 @@ import HistoryPage from "./pages/HistoryPage";
 import ProductsPage from "./pages/ProductsPage";
 import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
+import SurplusPage from "./pages/SurplusPage";
 import type { User } from "./types";
 
 /** `null` means the owner has not registered a business yet. */
@@ -37,6 +38,9 @@ function OwnerArea() {
           <NavLink to="/" end className={navClass}>
             Stock
           </NavLink>
+          <NavLink to="/surplus" className={navClass}>
+            Surplus
+          </NavLink>
           <NavLink to="/products" className={navClass}>
             Products
           </NavLink>
@@ -50,6 +54,7 @@ function OwnerArea() {
       </div>
       <Routes>
         <Route path="/" element={<StockPage />} />
+        <Route path="/surplus" element={<SurplusPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/sales" element={<SalesPage />} />
         <Route path="/history" element={<HistoryPage />} />

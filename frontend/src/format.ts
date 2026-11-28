@@ -12,3 +12,7 @@ export function todayInput(): string {
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 10);
 }
+
+/** Estimates are shown to one decimal place at most: "168.333" → "168.3" */
+export const formatAmount = (value: string | number) =>
+  Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 });

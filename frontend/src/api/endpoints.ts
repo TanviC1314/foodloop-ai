@@ -3,6 +3,7 @@ import type {
   BatchInput,
   Business,
   BusinessInput,
+  ForecastRun,
   ImportReport,
   ImportSummary,
   Movement,
@@ -59,4 +60,10 @@ export const salesApi = {
   imports: () => http.get<ImportSummary[]>("/sales/imports").then(data),
   report: (id: number) => http.get<ImportReport>(`/sales/imports/${id}`).then(data),
   recent: () => http.get<Sale[]>("/sales?limit=50").then(data),
+};
+
+export const forecastApi = {
+  latest: () => http.get<ForecastRun>("/forecasts/latest").then(data),
+  run: (horizon_days: number) =>
+    http.post<ForecastRun>("/forecasts", { horizon_days }, { timeout: 60_000 }).then(data),
 };

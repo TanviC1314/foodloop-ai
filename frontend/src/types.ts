@@ -113,3 +113,41 @@ export interface Sale {
   quantity: string;
   unit_price: string | null;
 }
+
+export type Action = "none" | "markdown" | "donate" | "remove" | "review";
+
+export interface BatchOutlook {
+  batch_id: number;
+  quantity: string;
+  expiry_date: string;
+  predicted_surplus: string | null;
+  action: Action;
+  reason: string;
+}
+
+export interface ProductForecast {
+  product_id: number;
+  product_name: string;
+  unit: Product["unit"];
+  status: "ok" | "insufficient_history";
+  model_name: string | null;
+  history_days: number;
+  last_sale_date: string | null;
+  mae: number | null;
+  rmse: number | null;
+  bias: number | null;
+  predicted_demand: string | null;
+  stock_quantity: string;
+  predicted_surplus: string | null;
+  daily_demand: { date: string; quantity: number }[];
+  notes: string[];
+  batches: BatchOutlook[];
+}
+
+export interface ForecastRun {
+  id: number;
+  as_of: string;
+  horizon_days: number;
+  created_at: string;
+  products: ProductForecast[];
+}
