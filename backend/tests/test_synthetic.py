@@ -36,7 +36,7 @@ def test_closing_stock_has_not_expired():
 def test_weekday_pattern_is_visible_in_the_data():
     days = simulate(START, 365).days
     sandwiches = days[days.product_name == "Chicken sandwich"]
-    by_weekday = sandwiches.groupby(pd.to_datetime(sandwiches.date).dt.dayofweek).demand.mean()
+    by_weekday = sandwiches.groupby(pd.to_datetime(sandwiches.date).dt.day_of_week).demand.mean()
 
     assert by_weekday[3] > 2 * by_weekday[6]  # Thursday far busier than Sunday
 
