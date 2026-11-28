@@ -43,6 +43,6 @@ flowchart LR
 
 ## Background work
 
-Not implemented yet. Expiring listings and collection reminders need a scheduled job.
-Phase 1 will expire stale listings when they are read; a small scheduler is added with
-notifications in Phase 2.
+There is no scheduler yet. Lapsed donation listings are closed, and their stock returned,
+at the start of the next request that reads or changes inventory, forecasts or donations.
+A scheduler arrives with notifications and collection reminders in Phase 2.

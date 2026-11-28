@@ -2,8 +2,9 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 in progress.** Inventory, sales import, demand forecasting and surplus
-> prediction work today. Donations, charity matching and the dashboard are not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
+> **Status: Phase 1 in progress.** Inventory, sales import, surplus prediction and donation
+> listings work today. Charity matching, acceptance and collection, and the dashboard are
+> not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
 
 ## The problem
 
@@ -27,7 +28,7 @@ expiry-dated batches and every change is recorded.
 
 | Feature | Status |
 |---|---|
-| Email sign-in with owner, charity and admin roles | Working (screens for owners only) |
+| Email sign-in with owner, charity and admin roles | Working (no admin screens yet) |
 | Business profile | Working |
 | Products and expiry-dated stock batches | Working |
 | Waste, corrections and removal with full movement history | Working |
@@ -36,7 +37,9 @@ expiry-dated batches and every change is recorded.
 | Stock CSV import | Planned |
 | Daily demand forecast per product, chosen by backtest | Working |
 | Surplus per stock batch with donate, discount or remove advice | Working |
-| Donation listings, charity matching and workflow | Planned |
+| Charity profiles | Working |
+| Donation listings with reserved stock, expiry, cancellation and history | Working |
+| Charity matching, acceptance and collection | Planned |
 | Dashboard and notifications | Planned |
 
 ## Architecture
@@ -148,6 +151,14 @@ cd backend; .venv\Scripts\python -m app.ml.synthetic --days 180 --out ..\synthet
 3. Add some stock under **Stock**, for example 90 yoghurts expiring in six days.
 4. Open **Surplus** and run a forecast.
 
+### Try a donation
+
+1. As a shop, open **Surplus** and choose **Offer** on a batch marked *Donate*, or use
+   **Manage → Offer for donation** on the **Stock** screen.
+2. Open **Donations** to see the listing and its history. The quantity has left your stock
+   until you cancel or the collection time passes.
+3. Sign out, create a **charity** account, register the organisation and see the listing.
+
 ## Local development
 
 Start only the database:
@@ -237,6 +248,11 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET /sales` | Recorded daily sales |
 | `POST /forecasts` | Run a forecast over 1 to 14 days |
 | `GET /forecasts/latest`, `GET /forecasts/{id}` | Saved forecast runs |
+| `POST /charities`, `GET /charities/me`, `PUT /charities/me` | Charity profile |
+| `POST /donations` | List part of a batch (reserves the stock) |
+| `GET /donations`, `GET /donations/{id}` | A shop's listings and their history |
+| `POST /donations/{id}/cancel` | Cancel and return the stock |
+| `GET /donations/available` | Open listings, for charities |
 | `GET /health` | API and database check |
 
 ## Screenshots
@@ -249,7 +265,12 @@ To be added when the Phase 1 workflow is complete.
 
 ## Limitations
 
-- Phase 1 is incomplete: there is no donation functionality yet.
+- A donation cannot yet be matched, accepted or collected.
+- **Charities are not verified.** Anyone can register as one and see which businesses
+  have surplus food and in which city. Do not run this for real users yet.
+- A lapsed listing is closed when the application is next used, not at that exact
+  moment, because there is no background scheduler yet.
+- On a phone, wide tables have to be scrolled sideways.
 - Forecasts are simple baselines that ignore holidays, weather, promotions and price.
 - Sell-outs hide demand and are not corrected for, so surplus can be overstated.
 - Surplus assumes stock figures are up to date at the start of the day and that the oldest
@@ -262,6 +283,7 @@ To be added when the Phase 1 workflow is complete.
   the token in `localStorage`. Do not expose this to the public internet yet.
 - One business per owner account, and one timezone per installation.
 - The business profile can be edited through the API but has no edit screen yet.
+- A charity's categories, storage and hours are recorded but not yet used to filter.
 - The web client has no automated tests yet.
 - FoodLoop does not judge food safety. The business remains responsible for what it donates.
 

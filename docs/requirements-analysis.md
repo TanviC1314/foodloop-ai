@@ -40,6 +40,10 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | When to suggest donating | Surplus expiring within 2 days | Collection needs arranging |
 | Donation listing | One batch per listing | Simple matching in Phase 1 |
 | Listed stock | Reserved when listed, released on cancel or expiry | Prevents selling or listing the same food twice |
+| Food safety on listing | The business must confirm it | Software cannot judge whether food is safe |
+| Latest pickup time | End of the expiry date | Food must not be collected after it expires |
+| Editing listed food | Storage, category, donatable flag and expiry are locked | A charity may rely on them |
+| Shop address | Not shown to charities before acceptance | Share only what is needed to decide |
 | Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |
 | Authentication | Email and password with JWT, roles enforced from Phase 1 | Ownership cannot be retrofitted safely; hardening is Phase 3 |
 
