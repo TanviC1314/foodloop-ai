@@ -220,7 +220,37 @@ export interface Donation extends DonatedFood {
   }[];
 }
 
+export type Blocker = "city" | "category" | "storage" | "hours";
+
+export interface MatchInfo {
+  reasons: string[];
+  first_collection_from: string;
+  first_collection_until: string;
+}
+
 export interface AvailableDonation extends DonatedFood {
   business_name: string;
   city: string;
+  match: MatchInfo;
+}
+
+interface Unmatched {
+  not_matched_count: number;
+  not_matched: Partial<Record<Blocker, number>>;
+}
+
+export interface AvailableDonations extends Unmatched {
+  listings: AvailableDonation[];
+}
+
+export interface CharityMatch extends MatchInfo {
+  charity_id: number;
+  charity_name: string;
+  city: string;
+  score: number;
+  score_parts: { label: string; points: number; maximum: number }[];
+}
+
+export interface ListingMatches extends Unmatched {
+  matches: CharityMatch[];
 }

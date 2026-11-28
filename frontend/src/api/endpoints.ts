@@ -1,5 +1,5 @@
 import type {
-  AvailableDonation,
+  AvailableDonations,
   Charity,
   CharityInput,
   Donation,
@@ -11,6 +11,7 @@ import type {
   ForecastRun,
   ImportReport,
   ImportSummary,
+  ListingMatches,
   Movement,
   MovementInput,
   Product,
@@ -83,5 +84,6 @@ export const donationApi = {
   list: () => http.get<Donation[]>("/donations").then(data),
   create: (body: DonationInput) => http.post<Donation>("/donations", body).then(data),
   cancel: (id: number) => http.post<Donation>(`/donations/${id}/cancel`, {}).then(data),
-  available: () => http.get<AvailableDonation[]>("/donations/available").then(data),
+  available: () => http.get<AvailableDonations>("/donations/available").then(data),
+  matches: (id: number) => http.get<ListingMatches>(`/donations/${id}/matches`).then(data),
 };

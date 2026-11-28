@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import { donationApi } from "../api/endpoints";
+import ListingMatches from "../components/ListingMatches";
 import { Button, Card, ErrorMessage, Table } from "../components/ui";
 import { formatDateTime, formatQuantity, label } from "../format";
 import { useAction, useResource } from "../hooks";
@@ -18,7 +19,11 @@ const badge: Record<DonationStatus, string> = {
 export default function DonationsPage() {
   const donations = useResource(donationApi.list);
   const { run, busy, error } = useAction();
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [open, setOpen] = useState<{ id: number; view: "history" | "matches" } | null>(null);
+  const isOpen = (id: number, view: "history" | "matches") =>
+    open?.id === id && open.view === view;
+  const toggle = (id: number, view: "history" | "matches") =>
+    setOpen(isOpen(id, view) ? null : { id, view });
 
   const cancel = (donation: Donation) => {
     const amount = `${formatQuantity(donation.quantity)} ${donation.unit}`;
@@ -53,10 +58,19 @@ export default function DonationsPage() {
                   </span>
                 </td>
                 <td className="space-x-2 text-right whitespace-nowrap">
+                  {donation.status === "available" && (
+                    <Button
+                      variant="secondary"
+                      aria-expanded={isOpen(donation.id, "matches")}
+                      onClick={() => toggle(donation.id, "matches")}
+                    >
+                      Matches
+                    </Button>
+                  )}
                   <Button
                     variant="secondary"
-                    aria-expanded={openId === donation.id}
-                    onClick={() => setOpenId(openId === donation.id ? null : donation.id)}
+                    aria-expanded={isOpen(donation.id, "history")}
+                    onClick={() => toggle(donation.id, "history")}
                   >
                     History
                   </Button>
@@ -67,7 +81,14 @@ export default function DonationsPage() {
                   )}
                 </td>
               </tr>
-              {openId === donation.id && (
+              {isOpen(donation.id, "matches") && donation.status === "available" && (
+                <tr>
+                  <td colSpan={5}>
+                    <ListingMatches listingId={donation.id} />
+                  </td>
+                </tr>
+              )}
+              {isOpen(donation.id, "history") && (
                 <tr>
                   <td colSpan={5}>
                     <ul className="space-y-1 bg-stone-50 p-2 text-sm text-stone-600">
