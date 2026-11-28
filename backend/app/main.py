@@ -7,6 +7,7 @@ from app.api import (
     auth,
     businesses,
     charities,
+    claims,
     donations,
     forecasts,
     inventory,
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     api.include_router(products.router, dependencies=fresh)
     api.include_router(inventory.router, dependencies=fresh)
     api.include_router(donations.router, dependencies=fresh)
+    api.include_router(claims.router, dependencies=fresh)
     api.include_router(sales.router)
     api.include_router(forecasts.router, dependencies=fresh)
     app.include_router(api)

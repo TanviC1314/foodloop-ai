@@ -4,7 +4,7 @@ Listing food moves it out of the batch at once, so it cannot be sold, wasted or 
 second time. Cancelling or expiring a listing moves it back.
 
 Locks are always taken in the same order to avoid deadlocks: product, then batch when
-creating; listing, then batch when releasing.
+creating; listing, then batch or charity when changing a listing.
 """
 
 from sqlalchemy import Select, select
@@ -13,7 +13,14 @@ from sqlalchemy.orm import Session, contains_eager, selectinload
 from app.core import clock
 from app.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from app.models.business import Business
-from app.models.donation import DonationListing, DonationStatus, DonationStatusHistory
+from app.models.donation import (
+    ACTIVE_STATUSES,
+    DonationListing,
+    DonationRequest,
+    DonationStatus,
+    DonationStatusHistory,
+    RequestStatus,
+)
 from app.models.inventory import InventoryBatch, MovementType, Product, Unit
 from app.models.user import User
 from app.schemas.donation import DonationCreateRequest
@@ -61,20 +68,36 @@ def create_listing(
     return get_listing(db, business, listing.id)
 
 
-def cancel_listing(
-    db: Session, business: Business, user: User, listing_id: int, reason: str | None
-) -> DonationListing:
-    listing = db.scalar(
+def lock_listing(db: Session, listing_id: int) -> DonationListing | None:
+    """Load a listing, holding a row lock so that only one change happens at a time."""
+    return db.scalar(
         select(DonationListing)
-        .where(DonationListing.id == listing_id, DonationListing.business_id == business.id)
+        .where(DonationListing.id == listing_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    if listing is None:
+
+
+def lock_own_listing(db: Session, business: Business, listing_id: int) -> DonationListing:
+    listing = lock_listing(db, listing_id)
+    if listing is None or listing.business_id != business.id:
         raise NotFoundError("Donation listing not found")
-    if listing.status != DonationStatus.AVAILABLE:
-        raise ConflictError(f"A listing that is {listing.status.value} cannot be cancelled")
-    _release(db, listing, DonationStatus.CANCELLED, user.id, reason or None)
+    return listing
+
+
+def cancel_listing(
+    db: Session, business: Business, user: User, listing_id: int, reason: str | None
+) -> DonationListing:
+    listing = lock_own_listing(db, business, listing_id)
+    if listing.status not in ACTIVE_STATUSES:
+        raise ConflictError(f"A listing that is {_words(listing.status)} cannot be cancelled")
+    claim = listing.active_request
+    if claim:
+        if not reason:
+            raise BusinessRuleError("A charity has accepted this, so give them a reason")
+        claim.status = RequestStatus.CANCELLED
+        claim.closing_note = reason
+    release(db, listing, DonationStatus.CANCELLED, user.id, reason or None)
     db.commit()
     return get_listing(db, business, listing.id)
 
@@ -95,7 +118,7 @@ def expire_due_listings(db: Session) -> int:
         )
     )
     for listing in due:
-        _release(db, listing, DonationStatus.EXPIRED, None, "Pickup window ended")
+        release(db, listing, DonationStatus.EXPIRED, None, "Pickup window ended")
     if due:
         db.commit()
     return len(due)
@@ -145,6 +168,8 @@ def _with_details(query: Select) -> Select:
             contains_eager(DonationListing.batch).contains_eager(InventoryBatch.product),
             contains_eager(DonationListing.business),
             selectinload(DonationListing.history).selectinload(DonationStatusHistory.user),
+            selectinload(DonationListing.requests).selectinload(DonationRequest.charity),
+            selectinload(DonationListing.requests).selectinload(DonationRequest.schedule),
         )
     )
 
@@ -162,7 +187,7 @@ def _check_can_donate(product: Product, batch: InventoryBatch, data: DonationCre
         raise BusinessRuleError(f"'{product.name}' can only be donated in whole {product.unit}s")
 
 
-def _release(
+def release(
     db: Session,
     listing: DonationListing,
     status: DonationStatus,
@@ -184,13 +209,28 @@ def _release(
         listing.quantity,
         f"Listing {status.value}",
     )
+    record_status(db, listing, status, user_id, note)
+
+
+def record_status(
+    db: Session,
+    listing: DonationListing,
+    status: DonationStatus,
+    user_id: int | None,
+    note: str | None = None,
+) -> None:
+    """The only place a listing's status changes: every change leaves a history entry."""
     db.add(
         DonationStatusHistory(
             listing_id=listing.id,
             from_status=listing.status,
             to_status=status,
             changed_by=user_id,
-            note=note,
+            note=note[:255] if note else None,
         )
     )
     listing.status = status
+
+
+def _words(status: DonationStatus) -> str:
+    return status.value.replace("_", " ")

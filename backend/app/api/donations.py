@@ -1,11 +1,12 @@
 from fastapi import APIRouter, status
 
 from app.api.deps import CurrentBusiness, CurrentCharity, CurrentOwner, DbSession
-from app.models.donation import DonationListing
+from app.models.donation import DonationListing, DonationStatusHistory
 from app.schemas.donation import (
     AvailableDonationResponse,
     AvailableDonationsResponse,
     CharityMatchResponse,
+    CollectionResponse,
     DonationCancelRequest,
     DonationCreateRequest,
     DonationResponse,
@@ -14,7 +15,7 @@ from app.schemas.donation import (
     ScorePartResponse,
     StatusChangeResponse,
 )
-from app.services import donation_service, match_service
+from app.services import collection_service, donation_service, match_service
 from app.services.matching import Match
 
 router = APIRouter(prefix="/donations", tags=["donations"])
@@ -36,6 +37,29 @@ def _food(listing: DonationListing) -> dict:
     }
 
 
+def _actor(change: DonationStatusHistory, listing: DonationListing) -> str | None:
+    """The shop's own people by name; a charity by its organisation name."""
+    if change.user is None:
+        return None
+    for claim in listing.requests:
+        if claim.charity.user_id == change.changed_by:
+            return claim.charity.name
+    return change.user.full_name
+
+
+def _collection(listing: DonationListing) -> CollectionResponse | None:
+    claim = listing.active_request
+    if claim is None:
+        return None
+    return CollectionResponse(
+        charity_name=claim.charity.name,
+        address=claim.charity.address,
+        city=claim.charity.city,
+        scheduled_at=claim.schedule.scheduled_at if claim.schedule else None,
+        collector_name=claim.schedule.collector_name if claim.schedule else None,
+    )
+
+
 def _donor_view(listing: DonationListing) -> DonationResponse:
     return DonationResponse(
         **_food(listing),
@@ -46,12 +70,14 @@ def _donor_view(listing: DonationListing) -> DonationResponse:
             StatusChangeResponse(
                 from_status=change.from_status,
                 to_status=change.to_status,
-                changed_by=change.user.full_name if change.user else None,
+                changed_by=_actor(change, listing),
                 note=change.note,
                 created_at=change.created_at,
             )
             for change in listing.history
         ],
+        collection=_collection(listing),
+        overdue=collection_service.is_overdue(listing),
     )
 
 
@@ -134,3 +160,18 @@ def list_matches(
         not_matched_count=result.not_matched_count,
         not_matched=result.not_matched,
     )
+
+
+@router.post("/{listing_id}/mark-collected", response_model=DonationResponse)
+def mark_collected(
+    listing_id: int, db: DbSession, business: CurrentBusiness, user: CurrentOwner
+) -> DonationResponse:
+    """The business confirms the food was picked up, if the charity has not."""
+    return _donor_view(collection_service.mark_collected(db, business, user, listing_id))
+
+
+@router.post("/{listing_id}/complete", response_model=DonationResponse)
+def complete_donation(
+    listing_id: int, db: DbSession, business: CurrentBusiness, user: CurrentOwner
+) -> DonationResponse:
+    return _donor_view(collection_service.complete(db, business, user, listing_id))

@@ -59,6 +59,10 @@ def listings_for_charity(db: Session, charity: Charity) -> Matches[DonationListi
     )
 
 
+def assess_pair(listing: DonationListing, charity: Charity) -> Match:
+    return _assess(_offer(listing), _partner(charity))
+
+
 def _collect(assessed: Iterable[tuple[Candidate, Match]]) -> Matches[Candidate]:
     found = []
     reasons: Counter[Blocker] = Counter()

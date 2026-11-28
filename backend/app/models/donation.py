@@ -2,17 +2,18 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, str_enum
 from app.models.business import Business
+from app.models.charity import Charity
 from app.models.inventory import InventoryBatch, Quantity
 from app.models.user import User
 
 
 class DonationStatus(StrEnum):
-    """The whole lifecycle. Acceptance and collection are not reachable yet."""
+    """Available, accepted, scheduled, collected, completed; or cancelled or expired."""
 
     AVAILABLE = "available"
     ACCEPTED = "accepted"
@@ -21,6 +22,12 @@ class DonationStatus(StrEnum):
     COMPLETED = "completed"
     CANCELLED = "cancelled"
     EXPIRED = "expired"
+
+
+class RequestStatus(StrEnum):
+    ACTIVE = "active"  # the charity holds the donation, or has collected it
+    WITHDRAWN = "withdrawn"  # the charity gave it up
+    CANCELLED = "cancelled"  # the business cancelled the listing
 
 
 # While a listing is in one of these, its food is set aside but still on the premises.
@@ -56,6 +63,13 @@ class DonationListing(TimestampMixin, Base):
     history: Mapped[list["DonationStatusHistory"]] = relationship(
         cascade="all, delete-orphan", order_by="DonationStatusHistory.id"
     )
+    requests: Mapped[list["DonationRequest"]] = relationship(
+        back_populates="listing", cascade="all, delete-orphan", order_by="DonationRequest.id"
+    )
+
+    @property
+    def active_request(self) -> "DonationRequest | None":
+        return next((r for r in self.requests if r.status == RequestStatus.ACTIVE), None)
 
 
 class DonationStatusHistory(Base):
@@ -77,3 +91,46 @@ class DonationStatusHistory(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, server_default=func.now())
 
     user: Mapped[User | None] = relationship()
+
+
+class DonationRequest(TimestampMixin, Base):
+    """A charity's claim on a listing."""
+
+    __tablename__ = "donation_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    listing_id: Mapped[int] = mapped_column(
+        ForeignKey("donation_listings.id", ondelete="CASCADE"), index=True
+    )
+    charity_id: Mapped[int] = mapped_column(ForeignKey("charities.id"), index=True)
+    requested_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[RequestStatus] = mapped_column(str_enum(RequestStatus))
+    match_score: Mapped[int]  # as it was when accepted
+    closing_note: Mapped[str | None] = mapped_column(String(255))
+
+    listing: Mapped[DonationListing] = relationship(back_populates="requests")
+    charity: Mapped[Charity] = relationship()
+    schedule: Mapped["CollectionSchedule | None"] = relationship(cascade="all, delete-orphan")
+
+
+# The database itself refuses a second claim on a listing that is already held.
+Index(
+    "uq_donation_requests_active_listing",
+    DonationRequest.listing_id,
+    unique=True,
+    postgresql_where=text("status = 'active'"),
+    sqlite_where=text("status = 'active'"),
+)
+
+
+class CollectionSchedule(TimestampMixin, Base):
+    """When a charity intends to collect."""
+
+    __tablename__ = "collection_schedules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(
+        ForeignKey("donation_requests.id", ondelete="CASCADE"), unique=True
+    )
+    scheduled_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    collector_name: Mapped[str] = mapped_column(String(120))

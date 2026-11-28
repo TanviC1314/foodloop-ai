@@ -4,9 +4,9 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, StringConstraints, model_validator
 
-from app.models.donation import DonationStatus
+from app.models.donation import DonationStatus, RequestStatus
 from app.models.inventory import ProductCategory, StorageRequirement, Unit
-from app.schemas.common import RequestModel, ResponseModel
+from app.schemas.common import RequestModel, ResponseModel, ShortText
 from app.schemas.inventory import PositiveQuantity
 from app.services.matching import Blocker
 
@@ -34,6 +34,11 @@ class DonationCancelRequest(RequestModel):
     reason: CancelReason | None = None
 
 
+class ScheduleRequest(RequestModel):
+    scheduled_at: AwareDatetime
+    collector_name: ShortText
+
+
 class StatusChangeResponse(ResponseModel):
     from_status: DonationStatus | None
     to_status: DonationStatus
@@ -57,11 +62,39 @@ class FoodResponse(ResponseModel):
     notes: str | None
 
 
+class CollectionResponse(ResponseModel):
+    """The charity holding a listing, as shown to the business."""
+
+    charity_name: str
+    address: str
+    city: str
+    scheduled_at: datetime | None
+    collector_name: str | None
+
+
 class DonationResponse(FoodResponse):
     batch_id: int
     status: DonationStatus
     created_at: datetime
     history: list[StatusChangeResponse]
+    collection: CollectionResponse | None
+    # Accepted, but the pickup window ended without a confirmed collection.
+    overdue: bool
+
+
+class ClaimResponse(FoodResponse):
+    """A listing as seen by a charity that has accepted it, now or in the past."""
+
+    request_status: RequestStatus
+    status: DonationStatus | None  # None once the charity no longer holds it
+    business_name: str
+    city: str
+    address: str | None  # only while the charity holds it
+    scheduled_at: datetime | None
+    collector_name: str | None
+    first_collection_from: datetime | None
+    overdue: bool
+    closing_note: str | None
 
 
 class MatchResponse(ResponseModel):

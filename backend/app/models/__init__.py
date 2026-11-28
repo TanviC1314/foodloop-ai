@@ -1,7 +1,14 @@
 from app.models.base import Base
 from app.models.business import Business, BusinessType
 from app.models.charity import Charity, CharityCategory
-from app.models.donation import DonationListing, DonationStatus, DonationStatusHistory
+from app.models.donation import (
+    CollectionSchedule,
+    DonationListing,
+    DonationRequest,
+    DonationStatus,
+    DonationStatusHistory,
+    RequestStatus,
+)
 from app.models.forecast import Forecast, ForecastBatch, ForecastRun, ForecastStatus
 from app.models.inventory import (
     InventoryBatch,
@@ -21,7 +28,9 @@ __all__ = [
     "BusinessType",
     "Charity",
     "CharityCategory",
+    "CollectionSchedule",
     "DonationListing",
+    "DonationRequest",
     "DonationStatus",
     "DonationStatusHistory",
     "Forecast",
@@ -33,6 +42,7 @@ __all__ = [
     "MovementType",
     "Product",
     "ProductCategory",
+    "RequestStatus",
     "Sale",
     "SalesImport",
     "StorageRequirement",

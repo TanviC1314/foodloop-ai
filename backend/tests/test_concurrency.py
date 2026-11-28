@@ -2,13 +2,14 @@
 
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from datetime import time as clock_time
 from decimal import Decimal
 
 import pytest
 
 from app.core import clock
-from app.services import inventory_service
+from app.services import donation_service, inventory_service
 from tests.conftest import TEST_DATABASE_URL
 
 pytestmark = pytest.mark.skipif(
@@ -101,13 +102,13 @@ def _donatable_batch(client, headers, quantity: int) -> dict:
     ).json()
 
 
-def _offer(batch_id: int, quantity: int) -> dict:
+def _offer(batch_id: int, quantity: int, minutes: int = 10) -> dict:
     now = clock.now()
     return {
         "batch_id": batch_id,
         "quantity": str(quantity),
         "pickup_from": now.isoformat(),
-        "pickup_until": (now + timedelta(minutes=10)).isoformat(),
+        "pickup_until": (now + timedelta(minutes=minutes)).isoformat(),
         "food_safety_confirmed": True,
     }
 
@@ -146,3 +147,83 @@ def test_simultaneous_cancellations_return_the_food_once(
     assert sorted(statuses) == [200] + [409] * 3
     [remaining] = client.get("/api/v1/inventory", headers=headers).json()
     assert Decimal(remaining["quantity"]) == 10
+
+
+@pytest.fixture
+def slow_status_changes(monkeypatch):
+    original = donation_service.record_status
+
+    def slow(*args, **kwargs):
+        time.sleep(0.2)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(donation_service, "record_status", slow)
+
+
+def _charity(client, register, email: str, **overrides) -> dict:
+    headers = register(email, role="charity")
+    profile = {
+        "name": email,
+        "address": "2 Road",
+        "city": "Pune",
+        "accepted_categories": ["bakery"],
+        "collect_from": "00:00",
+        "collect_until": "23:59",
+        "max_collections_per_day": 5,
+        **overrides,
+    }
+    assert client.post("/api/v1/charities", headers=headers, json=profile).status_code == 201
+    return headers
+
+
+@pytest.fixture
+def midday(monkeypatch):
+    noon = datetime.combine(clock.today(), clock_time(12), tzinfo=UTC)
+    monkeypatch.setattr(clock, "now", lambda: noon)
+    return noon
+
+
+def test_only_one_charity_can_accept_a_donation(
+    client, owner_with_business, register, midday, slow_status_changes
+):
+    owner = owner_with_business()
+    batch = _donatable_batch(client, owner, 10)
+    listing = client.post(
+        "/api/v1/donations", headers=owner, json=_offer(batch["id"], 5, minutes=60)
+    ).json()
+    charities = [_charity(client, register, f"c{i}@example.org") for i in range(4)]
+
+    def accept(headers: dict) -> int:
+        url = f"/api/v1/donations/{listing['id']}/accept"
+        return client.post(url, headers=headers).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        statuses = list(pool.map(accept, charities))
+
+    assert sorted(statuses) == [201] + [409] * 3
+
+
+def test_simultaneous_bookings_cannot_exceed_daily_capacity(
+    client, owner_with_business, register, midday, slow_status_changes
+):
+    owner = owner_with_business()
+    batch = _donatable_batch(client, owner, 10)
+    charity = _charity(client, register, "small@example.org", max_collections_per_day=1)
+    listings = []
+    for _ in range(3):
+        offer = _offer(batch["id"], 2, minutes=60)
+        listing = client.post("/api/v1/donations", headers=owner, json=offer).json()["id"]
+        accepted = client.post(f"/api/v1/donations/{listing}/accept", headers=charity)
+        assert accepted.status_code == 201, accepted.text
+        listings.append(listing)
+
+    def book(listing: int) -> int:
+        body = {"scheduled_at": midday.isoformat(), "collector_name": "Sam"}
+        return client.post(
+            f"/api/v1/claims/{listing}/schedule", headers=charity, json=body
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        statuses = list(pool.map(book, listings))
+
+    assert sorted(statuses) == [200, 409, 409]
