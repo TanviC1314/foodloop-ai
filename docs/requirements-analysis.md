@@ -46,6 +46,9 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Shop address | Not shown to charities before acceptance | Share only what is needed to decide |
 | Location in Phase 1 | Same city, no distance | No coordinates are collected yet |
 | What charities see | Only listings they can take | Prevents food going where it cannot be stored |
+| Accepted but not collected | Flagged overdue, never auto-expired | Software cannot know if the food left |
+| Who completes a donation | The business | A second party closes the record |
+| Daily capacity | Counted per scheduled collection | That is when the day is known |
 | Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |
 | Authentication | Email and password with JWT, roles enforced from Phase 1 | Ownership cannot be retrofitted safely; hardening is Phase 3 |
 

@@ -43,6 +43,6 @@ flowchart LR
 
 ## Background work
 
-There is no scheduler yet. Lapsed donation listings are closed, and their stock returned,
+There is no scheduler yet. Unclaimed, lapsed listings are closed, and their stock returned,
 at the start of the next request that reads or changes inventory, forecasts or donations.
 A scheduler arrives with notifications and collection reminders in Phase 2.

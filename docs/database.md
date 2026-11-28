@@ -20,8 +20,8 @@ migration exists. **Designed** means the table is planned and may still change.
 | `charities` | Partner profile, capacity, storage, collection hours | Implemented |
 | `charity_categories` | Food categories a charity accepts | Implemented |
 | `donation_listings` | A quantity of one batch offered for collection | Implemented |
-| `donation_requests` | A charity's claim on a listing (matches are computed, not stored) | Designed |
-| `collection_schedules` | Agreed pickup time | Designed |
+| `donation_requests` | A charity's claim on a listing (matches are computed, not stored) | Implemented |
+| `collection_schedules` | Agreed pickup time | Implemented |
 | `donation_status_history` | Every status change: who, when, why | Implemented |
 | `notifications` | In-app messages per user | Designed |
 | `audit_logs` | Administrative actions | Designed |
@@ -168,6 +168,21 @@ erDiagram
         time collect_until
         int max_collections_per_day
     }
+    donation_requests {
+        int id PK
+        int listing_id FK
+        int charity_id FK
+        int requested_by FK
+        enum status
+        int match_score
+        string closing_note
+    }
+    collection_schedules {
+        int id PK
+        int request_id FK, UK
+        datetime scheduled_at
+        string collector_name
+    }
     donation_status_history {
         int id PK
         int listing_id FK
@@ -192,4 +207,4 @@ Tables without a column block above are specified when their migration is writte
 - Listing a donation moves the quantity out of its batch in the same transaction, with
   the batch row locked, so the same food cannot be promised twice.
 - A listing's quantity is positive and its pickup window ends after it starts.
-- Planned: a partial unique index so a listing has at most one accepted request.
+- A partial unique index allows at most one active claim per listing.

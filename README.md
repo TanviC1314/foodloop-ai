@@ -2,9 +2,9 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 in progress.** Inventory, sales import, surplus prediction, donation
-> listings and charity matching work today. Accepting and collecting donations, and the
-> dashboard, are not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
+> **Status: Phase 1 in progress.** The core flow works end to end: inventory, sales import,
+> surplus prediction, listing, matching, acceptance and collection. The dashboard and stock
+> CSV import are not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
 
 ## The problem
 
@@ -40,7 +40,7 @@ expiry-dated batches and every change is recorded.
 | Charity profiles | Working |
 | Donation listings with reserved stock, expiry, cancellation and history | Working |
 | Rule-based charity matching with reasons and a score breakdown ([how](docs/matching.md)) | Working |
-| Acceptance and collection | Planned |
+| Accept, schedule, collect and complete, with status history ([how](docs/workflow.md)) | Working |
 | Dashboard and notifications | Planned |
 
 ## Architecture
@@ -161,6 +161,9 @@ cd backend; .venv\Scripts\python -m app.ml.synthetic --days 180 --out ..\synthet
 3. Sign out, create a **charity** account and register an organisation in the same city
    that accepts that food. The listing appears, with the reasons it matched.
 4. Back as the shop, choose **Matches** on the listing to see charities ranked.
+5. As the charity, **Accept** it, then under **My collections** schedule a time and
+   confirm the collection.
+6. As the shop, **Complete** the donation and open its **History**.
 
 ## Local development
 
@@ -257,6 +260,10 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /donations/{id}/cancel` | Cancel and return the stock |
 | `GET /donations/available` | Open listings this charity can take |
 | `GET /donations/{id}/matches` | Ranked charities for a shop's open listing |
+| `POST /donations/{id}/accept` | A charity claims a listing |
+| `GET /claims` | A charity's current and past claims |
+| `POST /claims/{id}/schedule`, `/withdraw`, `/confirm-collection` | The charity's next steps (`id` is the listing) |
+| `POST /donations/{id}/mark-collected`, `/complete` | The shop's confirmations |
 | `GET /health` | API and database check |
 
 ## Screenshots
@@ -269,12 +276,15 @@ To be added when the Phase 1 workflow is complete.
 
 ## Limitations
 
-- A donation cannot yet be accepted or collected.
+- There are no notifications: each side has to open the app or press Refresh.
 - Matching compares city names, not distances ([details](docs/matching.md)).
 - **Charities are not verified.** Anyone can register as one and see which businesses
   have surplus food and in which city. Do not run this for real users yet.
 - A lapsed listing is closed when the application is next used, not at that exact
-  moment, because there is no background scheduler yet.
+  moment, because there is no background scheduler yet. Accepted donations are only
+  flagged as overdue and wait for a person.
+- A whole listing is accepted by one charity; it cannot be split.
+- Collection is confirmed by either side alone, with no code or signature.
 - On a phone, wide tables have to be scrolled sideways.
 - Forecasts are simple baselines that ignore holidays, weather, promotions and price.
 - Sell-outs hide demand and are not corrected for, so surplus can be overstated.

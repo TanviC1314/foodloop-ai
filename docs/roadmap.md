@@ -15,7 +15,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [x] Batch-level surplus and expiry risk (`feat: add surplus prediction`)
 - [x] Charity profiles and donation listings (`feat: add charity profiles and donation listings`)
 - [x] Charity matching with explanations (`feat: create donation matching service`)
-- [ ] Acceptance, scheduling, status history (`feat: add donation workflow`)
+- [x] Acceptance, scheduling, status history (`feat: add donation workflow`)
 - [ ] Dashboard from database data (`feat: add dashboard`)
 
 ## Phase 2: intelligence and optimisation

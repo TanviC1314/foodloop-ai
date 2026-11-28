@@ -43,7 +43,7 @@ Matches are computed when requested, so profile changes take effect immediately.
 - **Distance.** Neighbouring towns do not match, and a large city is treated as one place.
   Coordinates can be stored through the API but are not used until Phase 2.
 - **Quantity.** Charities do not state how much they can carry.
-- **Daily capacity** affects the score only. The limit is enforced once donations can be
-  accepted, since there is nothing to count before then.
+- **Daily capacity** affects the score here. The limit itself is enforced when a
+  collection is [scheduled](workflow.md).
 - **Dietary requirements** beyond the food categories a charity accepts.
 - Charities are not verified.
