@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.business import Business, BusinessType
+from app.models.charity import Charity, CharityCategory
 from app.models.forecast import Forecast, ForecastBatch, ForecastRun, ForecastStatus
 from app.models.inventory import (
     InventoryBatch,
@@ -17,6 +18,8 @@ __all__ = [
     "Base",
     "Business",
     "BusinessType",
+    "Charity",
+    "CharityCategory",
     "Forecast",
     "ForecastBatch",
     "ForecastRun",

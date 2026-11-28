@@ -9,8 +9,9 @@ from app.core.database import get_db
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.security import decode_access_token
 from app.models.business import Business
+from app.models.charity import Charity
 from app.models.user import User, UserRole
-from app.services import business_service
+from app.services import business_service, charity_service
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -49,3 +50,13 @@ def get_current_business(db: DbSession, owner: CurrentOwner) -> Business:
 
 
 CurrentBusiness = Annotated[Business, Depends(get_current_business)]
+
+
+CurrentCharityUser = Annotated[User, Depends(require_role(UserRole.CHARITY))]
+
+
+def get_current_charity(db: DbSession, user: CurrentCharityUser) -> Charity:
+    return charity_service.get_own_charity(db, user)
+
+
+CurrentCharity = Annotated[Charity, Depends(get_current_charity)]
