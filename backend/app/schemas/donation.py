@@ -8,6 +8,7 @@ from app.models.donation import DonationStatus
 from app.models.inventory import ProductCategory, StorageRequirement, Unit
 from app.schemas.common import RequestModel, ResponseModel
 from app.schemas.inventory import PositiveQuantity
+from app.services.matching import Blocker
 
 Notes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 CancelReason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)]
@@ -63,7 +64,45 @@ class DonationResponse(FoodResponse):
     history: list[StatusChangeResponse]
 
 
+class MatchResponse(ResponseModel):
+    """Why a listing and a charity fit, and when collection could first happen."""
+
+    reasons: list[str]
+    first_collection_from: datetime
+    first_collection_until: datetime
+
+
+class UnmatchedResponse(ResponseModel):
+    """How many did not fit, and why. One of them can have several reasons."""
+
+    not_matched_count: int
+    not_matched: dict[Blocker, int]
+
+
 class AvailableDonationResponse(FoodResponse):
     # The street address is shared only once a donation has been accepted.
     business_name: str
     city: str
+    match: MatchResponse
+
+
+class AvailableDonationsResponse(UnmatchedResponse):
+    listings: list[AvailableDonationResponse]
+
+
+class ScorePartResponse(ResponseModel):
+    label: str
+    points: int
+    maximum: int
+
+
+class CharityMatchResponse(MatchResponse):
+    charity_id: int
+    charity_name: str
+    city: str
+    score: int
+    score_parts: list[ScorePartResponse]
+
+
+class ListingMatchesResponse(UnmatchedResponse):
+    matches: list[CharityMatchResponse]

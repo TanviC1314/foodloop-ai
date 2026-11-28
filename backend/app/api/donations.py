@@ -4,12 +4,18 @@ from app.api.deps import CurrentBusiness, CurrentCharity, CurrentOwner, DbSessio
 from app.models.donation import DonationListing
 from app.schemas.donation import (
     AvailableDonationResponse,
+    AvailableDonationsResponse,
+    CharityMatchResponse,
     DonationCancelRequest,
     DonationCreateRequest,
     DonationResponse,
+    ListingMatchesResponse,
+    MatchResponse,
+    ScorePartResponse,
     StatusChangeResponse,
 )
-from app.services import donation_service
+from app.services import donation_service, match_service
+from app.services.matching import Match
 
 router = APIRouter(prefix="/donations", tags=["donations"])
 
@@ -62,18 +68,32 @@ def list_donations(db: DbSession, business: CurrentBusiness) -> list[DonationRes
     return [_donor_view(listing) for listing in donation_service.list_listings(db, business)]
 
 
+def _why(match: Match) -> dict:
+    return {
+        "reasons": list(match.reasons),
+        "first_collection_from": match.first_slot.start,
+        "first_collection_until": match.first_slot.end,
+    }
+
+
 # Declared before /{listing_id} so that "available" is not read as an id.
-@router.get("/available", response_model=list[AvailableDonationResponse])
-def list_available_donations(
-    db: DbSession, charity: CurrentCharity
-) -> list[AvailableDonationResponse]:
-    """Open listings, soonest pickup deadline first. Not yet filtered to what suits you."""
-    return [
-        AvailableDonationResponse(
-            **_food(listing), business_name=listing.business.name, city=listing.business.city
-        )
-        for listing in donation_service.list_available(db)
-    ]
+@router.get("/available", response_model=AvailableDonationsResponse)
+def list_available_donations(db: DbSession, charity: CurrentCharity) -> AvailableDonationsResponse:
+    """Open listings this charity can take, soonest pickup deadline first."""
+    result = match_service.listings_for_charity(db, charity)
+    return AvailableDonationsResponse(
+        listings=[
+            AvailableDonationResponse(
+                **_food(listing),
+                business_name=listing.business.name,
+                city=listing.business.city,
+                match=MatchResponse(**_why(match)),
+            )
+            for listing, match in result.found
+        ],
+        not_matched_count=result.not_matched_count,
+        not_matched=result.not_matched,
+    )
 
 
 @router.get("/{listing_id}", response_model=DonationResponse)
@@ -91,3 +111,26 @@ def cancel_donation(
 ) -> DonationResponse:
     listing = donation_service.cancel_listing(db, business, user, listing_id, data.reason)
     return _donor_view(listing)
+
+
+@router.get("/{listing_id}/matches", response_model=ListingMatchesResponse)
+def list_matches(
+    listing_id: int, db: DbSession, business: CurrentBusiness
+) -> ListingMatchesResponse:
+    """Charities able to take an open listing, ranked, with the reasons for each score."""
+    result = match_service.charities_for_listing(db, business, listing_id)
+    return ListingMatchesResponse(
+        matches=[
+            CharityMatchResponse(
+                charity_id=charity.id,
+                charity_name=charity.name,
+                city=charity.city,
+                score=match.score,
+                score_parts=[ScorePartResponse.model_validate(p) for p in match.score_parts],
+                **_why(match),
+            )
+            for charity, match in result.found
+        ],
+        not_matched_count=result.not_matched_count,
+        not_matched=result.not_matched,
+    )

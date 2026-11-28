@@ -16,4 +16,8 @@ def now() -> datetime:
 
 def local_date(moment: datetime) -> date:
     """The shop's calendar date at an aware moment in time."""
-    return moment.astimezone(ZoneInfo(get_settings().app_timezone)).date()
+    return moment.astimezone(zone()).date()
+
+
+def zone() -> ZoneInfo:
+    return ZoneInfo(get_settings().app_timezone)

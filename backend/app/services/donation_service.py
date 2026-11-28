@@ -123,7 +123,7 @@ def get_listing(db: Session, business: Business, listing_id: int) -> DonationLis
     return listing
 
 
-def list_available(db: Session, limit: int = 100) -> list[DonationListing]:
+def list_available(db: Session) -> list[DonationListing]:
     """Open listings from every business, the most urgent first."""
     query = (
         _with_details(select(DonationListing))
@@ -132,7 +132,6 @@ def list_available(db: Session, limit: int = 100) -> list[DonationListing]:
             DonationListing.pickup_until > clock.now(),
         )
         .order_by(DonationListing.pickup_until, DonationListing.id)
-        .limit(limit)
     )
     return list(db.scalars(query).unique())
 

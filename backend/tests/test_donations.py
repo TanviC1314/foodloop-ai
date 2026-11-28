@@ -208,7 +208,7 @@ def test_charity_sees_open_listings_without_the_street_address(client, owner, ba
     response = client.get("/api/v1/donations/available", headers=charity)
 
     assert response.status_code == 200, response.text
-    [listing] = response.json()
+    [listing] = response.json()["listings"]
     assert (listing["business_name"], listing["city"]) == ("Corner Bakery", "Pune")
     assert (listing["product_name"], listing["storage"]) == ("Croissant", "ambient")
     assert "address" not in listing
@@ -222,7 +222,8 @@ def test_closed_listings_are_not_offered(client, owner, batch, charity, monkeypa
 
     pass_time(monkeypatch, hours=1)
 
-    assert client.get("/api/v1/donations/available", headers=charity).json() == []
+    available = client.get("/api/v1/donations/available", headers=charity).json()
+    assert (available["listings"], available["not_matched_count"]) == ([], 0)
 
 
 def test_listings_are_private_to_their_business_and_role(
@@ -241,3 +242,66 @@ def test_listings_are_private_to_their_business_and_role(
     assert client.get("/api/v1/donations/available", headers=owner).status_code == 403
     unregistered = register("new@example.org", role="charity")
     assert client.get("/api/v1/donations/available", headers=unregistered).status_code == 404
+
+
+def add_charity(client, register, email, **overrides):
+    headers = register(email, role="charity")
+    body = {**CHARITY_PROFILE, "name": email.split("@")[0], **overrides}
+    response = client.post("/api/v1/charities", headers=headers, json=body)
+    assert response.status_code == 201, response.text
+    return headers
+
+
+def test_shop_sees_suitable_charities_ranked_with_reasons(client, owner, batch, register):
+    add_charity(client, register, "small@example.org", max_collections_per_day=1)
+    add_charity(client, register, "big@example.org", max_collections_per_day=10)
+    add_charity(client, register, "faraway@example.org", city="Delhi")
+    add_charity(client, register, "dairyonly@example.org", accepted_categories=["dairy"])
+    listing = donate(client, owner, batch).json()
+
+    response = client.get(f"/api/v1/donations/{listing['id']}/matches", headers=owner)
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert [m["charity_name"] for m in result["matches"]] == ["big", "small"]
+    best = result["matches"][0]
+    assert best["score"] == sum(part["points"] for part in best["score_parts"])
+    assert "Accepts bakery food" in best["reasons"]
+    assert result["not_matched_count"] == 2
+    assert result["not_matched"] == {"city": 1, "category": 1}
+    assert "address" not in best
+
+
+def test_charity_is_only_offered_what_it_can_take(client, owner, register):
+    bread = add_stock(client, owner, add_product(client, owner))
+    milk_id = add_product(client, owner, name="Milk", category="dairy", storage="chilled")
+    donate(client, owner, bread)
+    donate(client, owner, add_stock(client, owner, milk_id))
+    warm = add_charity(
+        client, register, "warm@example.org", accepted_categories=["bakery", "dairy"]
+    )
+
+    result = client.get("/api/v1/donations/available", headers=warm).json()
+
+    assert [item["product_name"] for item in result["listings"]] == ["Croissant"]
+    assert result["listings"][0]["match"]["first_collection_from"].startswith(str(TODAY))
+    assert (result["not_matched_count"], result["not_matched"]) == (1, {"storage": 1})
+
+    # Matches follow the profile as it is now.
+    profile = client.get("/api/v1/charities/me", headers=warm).json()
+    profile.pop("id")
+    client.put("/api/v1/charities/me", headers=warm, json={**profile, "has_refrigeration": True})
+    result = client.get("/api/v1/donations/available", headers=warm).json()
+    assert len(result["listings"]) == 2
+
+
+def test_matches_are_for_open_listings_of_your_own_business(
+    client, owner, batch, charity, owner_with_business
+):
+    listing = donate(client, owner, batch).json()
+    url = f"/api/v1/donations/{listing['id']}/matches"
+
+    assert client.get(url, headers=owner_with_business("other@example.com")).status_code == 404
+    assert client.get(url, headers=charity).status_code == 403
+    client.post(f"/api/v1/donations/{listing['id']}/cancel", headers=owner, json={})
+    assert client.get(url, headers=owner).status_code == 409
