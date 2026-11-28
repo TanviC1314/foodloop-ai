@@ -22,8 +22,8 @@ Imports only accept products that already exist, so add these first under **Prod
 Then upload `sales_synthetic.csv` (224 rows imported), followed by
 `sales_with_errors.csv` (2 imported, 2 duplicates skipped, 6 rejected).
 
-These files are fixed test fixtures. A configurable generator for model development is a
-separate roadmap item.
+These files are fixed test fixtures. For longer or more recent synthetic histories use the
+generator, `python -m app.ml.synthetic --help`, from the `backend` folder.
 
 ## CSV format
 

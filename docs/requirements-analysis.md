@@ -35,6 +35,9 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Imported sales and stock | An import never changes stock | Past sales left the shelf before the current count |
 | Conflicting rows in one file | All of them are rejected | Guessing a total would corrupt demand history |
 | Re-imported days | The saved value is kept | An upload must not silently rewrite history |
+| Days without a sales record | Unknown, not zero | A till export may simply not cover them |
+| Forecast without enough history | No figure at all | An invented number is worse than none |
+| When to suggest donating | Surplus expiring within 2 days | Collection needs arranging |
 | Donation listing | One batch per listing | Simple matching in Phase 1 |
 | Listed stock | Reserved when listed, released on cancel or expiry | Prevents selling or listing the same food twice |
 | Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |

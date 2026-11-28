@@ -2,9 +2,8 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 in progress.** Accounts, business profiles, expiry-aware inventory and
-> sales CSV import work today. Forecasting, donations, matching and the dashboard are not
-> built yet. The [roadmap](docs/roadmap.md) is the source of truth.
+> **Status: Phase 1 in progress.** Inventory, sales import, demand forecasting and surplus
+> prediction work today. Donations, charity matching and the dashboard are not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
 
 ## The problem
 
@@ -35,7 +34,8 @@ expiry-dated batches and every change is recorded.
 | Expired and expiring-soon flags (3-day window) | Working |
 | Sales CSV import with row-by-row validation and duplicate handling | Working |
 | Stock CSV import | Planned |
-| Demand forecast and surplus estimate | Planned |
+| Daily demand forecast per product, chosen by backtest | Working |
+| Surplus per stock batch with donate, discount or remove advice | Working |
 | Donation listings, charity matching and workflow | Planned |
 | Dashboard and notifications | Planned |
 
@@ -53,23 +53,43 @@ Details and layer rules: [docs/architecture.md](docs/architecture.md).
 ## Tech stack
 
 React 19, TypeScript, Vite, Tailwind CSS, Axios · Python 3.11, FastAPI, Pydantic,
-SQLAlchemy 2, Alembic · PostgreSQL 16 · Pytest, Ruff · Docker Compose.
-Pandas, NumPy, scikit-learn and Recharts arrive with forecasting and the dashboard.
+SQLAlchemy 2, Alembic, pandas, NumPy · PostgreSQL 16 · Pytest, Ruff · Docker Compose.
+scikit-learn arrives with the Phase 2 model comparison, Recharts with the dashboard.
 
 ## Database design
 
 ER diagram and table-by-table status: [docs/database.md](docs/database.md).
 
-## AI/ML approach (planned, not implemented)
+## AI/ML approach
 
-1. A day-of-week-aware baseline forecast of daily demand per product.
-2. Time-based backtesting with MAE and RMSE; a gradient-boosted model is adopted only if
-   it beats the baseline.
-3. Surplus per batch: consume forecast demand earliest-expiry first; whatever remains at
-   expiry is surplus.
-4. Development data will be synthetic and labelled as such.
+1. **Cleaning:** one total per product per day; invalid rows are rejected at import. A day
+   with no record is treated as unknown, not as zero. Today is ignored until it is over.
+2. **Forecast:** three baselines (same-weekday average, 28-day average, last week's value).
+   For each product the one with the lowest error on its own recent history is used.
+3. **Surplus:** expected demand is used up against stock, earliest expiry first. What
+   remains when a batch expires is its predicted surplus, rounded down.
+4. **Advice:** remove expired stock; offer for donation within 2 days of expiry; otherwise
+   discount. Products marked not donatable are never suggested for donation.
+5. **Honesty:** with under 14 days of sales no figure is given. Old or patchy history is
+   flagged.
 
-**Model evaluation:** no model exists yet, so no accuracy is claimed.
+The forecasting code in [backend/app/ml](backend/app/ml) works on plain pandas objects and
+has no dependency on the API or database.
+
+### Model evaluation (synthetic data only)
+
+Mean absolute error in units per day on 28 unseen days, averaged over four products and
+five simulated years:
+
+| Model | MAE | RMSE |
+|---|---:|---:|
+| Same-weekday average | 3.31 | 4.11 |
+| Last week's value | 4.08 | 5.26 |
+| 28-day average | 4.63 | 5.68 |
+
+These numbers say nothing about accuracy for a real shop. Sell-out days also pull forecasts
+below true demand. Method, per-product results and limitations:
+[docs/model-evaluation.md](docs/model-evaluation.md).
 
 ## Setup
 
@@ -112,6 +132,21 @@ Add the four products listed in [data/sample](data/sample/README.md), then uploa
 An import saves every valid new row and reports the others by line number. A product and
 day that is already recorded is never overwritten. Imports are history only: they do not
 reduce current stock, which you maintain on the **Stock** screen.
+
+### Try surplus prediction
+
+The sample files above end in October 2026, so a forecast from them is flagged as out of
+date. For current data, generate 180 days of **synthetic** sales ending yesterday (this
+needs the local Python environment described under Local development):
+
+```powershell
+cd backend; .venv\Scripts\python -m app.ml.synthetic --days 180 --out ..\synthetic_sales.csv; cd ..
+```
+
+1. In a new account, add the four products listed in [data/sample](data/sample/README.md).
+2. Import `synthetic_sales.csv` under **Sales**.
+3. Add some stock under **Stock**, for example 90 yoghurts expiring in six days.
+4. Open **Surplus** and run a forecast.
 
 ## Local development
 
@@ -200,6 +235,8 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /sales/imports` | Upload a sales CSV (multipart field `file`) |
 | `GET /sales/imports`, `GET /sales/imports/{id}` | Past imports and their reports |
 | `GET /sales` | Recorded daily sales |
+| `POST /forecasts` | Run a forecast over 1 to 14 days |
+| `GET /forecasts/latest`, `GET /forecasts/{id}` | Saved forecast runs |
 | `GET /health` | API and database check |
 
 ## Screenshots
@@ -212,7 +249,12 @@ To be added when the Phase 1 workflow is complete.
 
 ## Limitations
 
-- Phase 1 is incomplete: there is no prediction or donation functionality yet.
+- Phase 1 is incomplete: there is no donation functionality yet.
+- Forecasts are simple baselines that ignore holidays, weather, promotions and price.
+- Sell-outs hide demand and are not corrected for, so surplus can be overstated.
+- Surplus assumes stock figures are up to date at the start of the day and that the oldest
+  stock sells first. Run late in the day, it counts today's demand a second time.
+- A forecast is one number per day; no uncertainty range is shown.
 - A wrong import cannot yet be undone or edited, and sales can only arrive by CSV.
 - Sales files need one row per product per day; transaction-level exports must be
   totalled first. Dates must be `YYYY-MM-DD`.

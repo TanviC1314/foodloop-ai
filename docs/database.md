@@ -14,7 +14,9 @@ migration exists. **Designed** means the table is planned and may still change.
 | `inventory_movements` | Append-only stock history | Implemented |
 | `sales_imports` | One row per uploaded CSV with its error report | Implemented |
 | `sales` | Daily quantity sold per product | Implemented |
-| `forecasts` | Demand, surplus and risk per product and run | Designed |
+| `forecast_runs` | One forecast request: date and period | Implemented |
+| `forecasts` | Demand, surplus and error per product in a run | Implemented |
+| `forecast_batches` | Surplus, action and reason per stock batch | Implemented |
 | `charities` | Partner profile, capacity, storage, collection hours | Designed |
 | `charity_categories` | Food categories a charity accepts | Designed |
 | `donation_listings` | A quantity of one batch offered for collection | Designed |
@@ -38,7 +40,11 @@ erDiagram
     businesses ||--o{ sales_imports : uploads
     sales_imports ||--o{ sales : creates
     products ||--o{ sales : "sold as"
+    businesses ||--o{ forecast_runs : requests
+    forecast_runs ||--o{ forecasts : contains
     products ||--o{ forecasts : predicts
+    forecasts ||--o{ forecast_batches : assesses
+    inventory_batches ||--o{ forecast_batches : "assessed in"
 
     charities ||--o{ charity_categories : accepts
     businesses ||--o{ donation_listings : publishes
@@ -116,15 +122,31 @@ erDiagram
         decimal quantity
         decimal unit_price
     }
+    forecast_runs {
+        int id PK
+        int business_id FK
+        int created_by FK
+        date as_of
+        int horizon_days
+    }
     forecasts {
         int id PK
+        int run_id FK
         int product_id FK
-        int horizon_days
+        enum status
         string model_name
+        float mae
         decimal predicted_demand
         decimal predicted_surplus
-        enum risk_level
-        enum recommended_action
+    }
+    forecast_batches {
+        int id PK
+        int forecast_id FK
+        int batch_id FK
+        decimal quantity
+        decimal predicted_surplus
+        enum action
+        string reason
     }
     donation_listings {
         int id PK
