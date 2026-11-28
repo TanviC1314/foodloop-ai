@@ -70,7 +70,7 @@ export default function SurplusPage() {
             <p className="text-sm text-stone-500">Add stock or import sales first.</p>
           )}
           {forecast.products.map((product) => (
-            <ProductForecastCard key={product.product_id} forecast={product} />
+            <ProductForecastCard key={`${forecast.id}-${product.product_id}`} forecast={product} />
           ))}
         </>
       )}

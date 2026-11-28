@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { authApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
-import { Button, Card, ErrorMessage, Input } from "../components/ui";
+import { Button, Card, ErrorMessage, Input, Select } from "../components/ui";
 import { useAction } from "../hooks";
 
 export default function AuthPage() {
   const { signIn } = useAuth();
   const { run, busy, error } = useAction();
   const [registering, setRegistering] = useState(false);
+  const [role, setRole] = useState<"owner" | "charity">("owner");
   const [form, setForm] = useState({ email: "", password: "", full_name: "" });
 
   const set = (field: keyof typeof form) => (event: { target: { value: string } }) =>
@@ -17,7 +18,7 @@ export default function AuthPage() {
     event.preventDefault();
     void run(async () => {
       const session = registering
-        ? await authApi.register({ ...form, role: "owner" })
+        ? await authApi.register({ ...form, role })
         : await authApi.login(form.email, form.password);
       signIn(session);
     });
@@ -27,8 +28,19 @@ export default function AuthPage() {
     <main className="mx-auto max-w-sm space-y-4 p-6">
       <h1 className="text-2xl font-bold text-emerald-800">FoodLoop AI</h1>
       <p className="text-sm text-stone-600">Spot surplus food early and get it to people.</p>
-      <Card title={registering ? "Create a shop account" : "Sign in"}>
+      <Card title={registering ? "Create an account" : "Sign in"}>
         <form onSubmit={submit} className="space-y-3">
+          {registering && (
+            <Select
+              label="I am a"
+              options={[
+                { value: "owner", text: "Shop, café or bakery" },
+                { value: "charity", text: "Charity or collection partner" },
+              ]}
+              value={role}
+              onChange={(e) => setRole(e.target.value as typeof role)}
+            />
+          )}
           {registering && (
             <Input
               label="Your name"
@@ -67,7 +79,7 @@ export default function AuthPage() {
         className="text-sm text-emerald-800 underline"
         onClick={() => setRegistering(!registering)}
       >
-        {registering ? "I already have an account" : "Create a shop account"}
+        {registering ? "I already have an account" : "Create an account"}
       </button>
     </main>
   );

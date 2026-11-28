@@ -82,7 +82,13 @@ export interface Movement {
   id: number;
   batch_id: number;
   product_name: string;
-  movement_type: "received" | "waste" | "adjustment" | "removal";
+  movement_type:
+    | "received"
+    | "waste"
+    | "adjustment"
+    | "removal"
+    | "donation_reserved"
+    | "donation_released";
   quantity_delta: string;
   quantity_after: string;
   reason: string | null;
@@ -150,4 +156,71 @@ export interface ForecastRun {
   horizon_days: number;
   created_at: string;
   products: ProductForecast[];
+}
+
+export interface CharityInput {
+  name: string;
+  address: string;
+  city: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  accepted_categories: Product["category"][];
+  has_refrigeration: boolean;
+  has_freezer: boolean;
+  collect_from: string;
+  collect_until: string;
+  max_collections_per_day: number;
+}
+
+export interface Charity extends CharityInput {
+  id: number;
+}
+
+export type DonationStatus =
+  | "available"
+  | "accepted"
+  | "collection_scheduled"
+  | "collected"
+  | "completed"
+  | "cancelled"
+  | "expired";
+
+export interface DonationInput {
+  batch_id: number;
+  quantity: string;
+  pickup_from: string;
+  pickup_until: string;
+  notes: string | null;
+  food_safety_confirmed: true;
+}
+
+interface DonatedFood {
+  id: number;
+  product_name: string;
+  category: Product["category"];
+  storage: Product["storage"];
+  unit: Product["unit"];
+  quantity: string;
+  expiry_date: string;
+  pickup_from: string;
+  pickup_until: string;
+  notes: string | null;
+}
+
+export interface Donation extends DonatedFood {
+  batch_id: number;
+  status: DonationStatus;
+  created_at: string;
+  history: {
+    from_status: DonationStatus | null;
+    to_status: DonationStatus;
+    changed_by: string | null;
+    note: string | null;
+    created_at: string;
+  }[];
+}
+
+export interface AvailableDonation extends DonatedFood {
+  business_name: string;
+  city: string;
 }

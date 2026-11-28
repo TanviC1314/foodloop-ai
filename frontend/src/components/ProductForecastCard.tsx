@@ -1,6 +1,9 @@
+import { Fragment, useState } from "react";
+import { Link } from "react-router";
 import { formatAmount, label } from "../format";
 import type { Action, ProductForecast } from "../types";
-import { Card, Table } from "./ui";
+import DonationForm from "./DonationForm";
+import { Button, Card, Table } from "./ui";
 
 const actions: Record<Action, { text: string; style: string }> = {
   donate: { text: "Donate", style: "bg-sky-100 text-sky-900" },
@@ -20,6 +23,8 @@ function Figure({ title, value }: { title: string; value: string }) {
 }
 
 export default function ProductForecastCard({ forecast }: { forecast: ProductForecast }) {
+  const [offering, setOffering] = useState<number | null>(null);
+  const [listed, setListed] = useState<number[]>([]);
   const amount = (value: string | null) =>
     value === null ? "Unknown" : `${formatAmount(value)} ${forecast.unit}`;
 
@@ -49,23 +54,57 @@ export default function ProductForecastCard({ forecast }: { forecast: ProductFor
 
       {forecast.batches.length > 0 && (
         <div className="mt-3">
-          <Table headings={["Expires", "Quantity", "Unsold", "Action", "Why"]}>
+          <Table headings={["Expires", "Quantity", "Unsold", "Action", "Why", ""]}>
             {forecast.batches.map((batch) => (
-              <tr key={batch.batch_id}>
-                <td className="whitespace-nowrap">{batch.expiry_date}</td>
-                <td>{formatAmount(batch.quantity)}</td>
-                <td>
-                  {batch.predicted_surplus === null ? "—" : formatAmount(batch.predicted_surplus)}
-                </td>
-                <td>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs whitespace-nowrap ${actions[batch.action].style}`}
-                  >
-                    {actions[batch.action].text}
-                  </span>
-                </td>
-                <td className="text-stone-600">{batch.reason}</td>
-              </tr>
+              <Fragment key={batch.batch_id}>
+                <tr>
+                  <td className="whitespace-nowrap">{batch.expiry_date}</td>
+                  <td>{formatAmount(batch.quantity)}</td>
+                  <td>
+                    {batch.predicted_surplus === null ? "—" : formatAmount(batch.predicted_surplus)}
+                  </td>
+                  <td>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs whitespace-nowrap ${actions[batch.action].style}`}
+                    >
+                      {actions[batch.action].text}
+                    </span>
+                  </td>
+                  <td className="text-stone-600">{batch.reason}</td>
+                  <td className="text-right whitespace-nowrap">
+                    {listed.includes(batch.batch_id) ? (
+                      <Link to="/donations" className="text-emerald-800 underline">
+                        Listed
+                      </Link>
+                    ) : (
+                      batch.action === "donate" &&
+                      Number(batch.predicted_surplus) > 0 && (
+                        <Button variant="secondary" onClick={() => setOffering(batch.batch_id)}>
+                          Offer
+                        </Button>
+                      )
+                    )}
+                  </td>
+                </tr>
+                {offering === batch.batch_id && (
+                  <tr>
+                    <td colSpan={6}>
+                      <DonationForm
+                        batchId={batch.batch_id}
+                        productName={forecast.product_name}
+                        unit={forecast.unit}
+                        expiryDate={batch.expiry_date}
+                        defaultQuantity={batch.predicted_surplus ?? batch.quantity}
+                        onCreated={() => {
+                          setListed([...listed, batch.batch_id]);
+                          setOffering(null);
+                        }}
+                        onCancel={() => setOffering(null)}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </Table>
         </div>

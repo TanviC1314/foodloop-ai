@@ -3,6 +3,7 @@ import { inventoryApi } from "../api/endpoints";
 import { formatQuantity, todayInput } from "../format";
 import { useAction } from "../hooks";
 import type { Batch, MovementInput } from "../types";
+import DonationForm from "./DonationForm";
 import { Button, ErrorMessage, Input, Select } from "./ui";
 
 /** Everything that can happen to one batch: waste, correction, date change, removal. */
@@ -14,6 +15,8 @@ export default function BatchEditor({ batch, onDone }: { batch: Batch; onDone: (
   const [received, setReceived] = useState(batch.received_date);
   const [expiry, setExpiry] = useState(batch.expiry_date);
   const adjusting = type === "adjustment";
+  const [donating, setDonating] = useState(false);
+  const canDonate = batch.product.is_donatable && batch.expiry_status !== "expired";
 
   const apply = (action: () => Promise<unknown>) =>
     void run(async () => {
@@ -104,6 +107,23 @@ export default function BatchEditor({ batch, onDone }: { batch: Batch; onDone: (
         </Button>
       </form>
       <ErrorMessage message={error} />
+
+      {canDonate && !donating && (
+        <Button variant="secondary" onClick={() => setDonating(true)}>
+          Offer for donation
+        </Button>
+      )}
+      {donating && (
+        <DonationForm
+          batchId={batch.id}
+          productName={batch.product.name}
+          unit={batch.product.unit}
+          expiryDate={batch.expiry_date}
+          defaultQuantity={batch.quantity}
+          onCreated={onDone}
+          onCancel={() => setDonating(false)}
+        />
+      )}
     </div>
   );
 }

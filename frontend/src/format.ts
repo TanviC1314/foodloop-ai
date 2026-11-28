@@ -16,3 +16,12 @@ export function todayInput(): string {
 /** Estimates are shown to one decimal place at most: "168.333" → "168.3" */
 export const formatAmount = (value: string | number) =>
   Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 });
+
+/** A moment in the user's own timezone, formatted for <input type="datetime-local">. */
+export function toLocalInput(moment: Date): string {
+  const local = new Date(moment.getTime() - moment.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+export const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });

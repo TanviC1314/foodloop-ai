@@ -1,4 +1,9 @@
 import type {
+  AvailableDonation,
+  Charity,
+  CharityInput,
+  Donation,
+  DonationInput,
   Batch,
   BatchInput,
   Business,
@@ -66,4 +71,17 @@ export const forecastApi = {
   latest: () => http.get<ForecastRun>("/forecasts/latest").then(data),
   run: (horizon_days: number) =>
     http.post<ForecastRun>("/forecasts", { horizon_days }, { timeout: 60_000 }).then(data),
+};
+
+export const charityApi = {
+  mine: () => http.get<Charity>("/charities/me").then(data),
+  create: (body: CharityInput) => http.post<Charity>("/charities", body).then(data),
+  update: (body: CharityInput) => http.put<Charity>("/charities/me", body).then(data),
+};
+
+export const donationApi = {
+  list: () => http.get<Donation[]>("/donations").then(data),
+  create: (body: DonationInput) => http.post<Donation>("/donations", body).then(data),
+  cancel: (id: number) => http.post<Donation>(`/donations/${id}/cancel`, {}).then(data),
+  available: () => http.get<AvailableDonation[]>("/donations/available").then(data),
 };

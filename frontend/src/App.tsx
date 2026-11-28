@@ -4,8 +4,11 @@ import { businessApi } from "./api/endpoints";
 import { useAuth } from "./auth/AuthContext";
 import { Button, ErrorMessage } from "./components/ui";
 import { useResource } from "./hooks";
+import { navClass } from "./navigation";
 import AuthPage from "./pages/AuthPage";
 import BusinessSetupPage from "./pages/BusinessSetupPage";
+import CharityArea from "./pages/charity/CharityArea";
+import DonationsPage from "./pages/DonationsPage";
 import HistoryPage from "./pages/HistoryPage";
 import ProductsPage from "./pages/ProductsPage";
 import SalesPage from "./pages/SalesPage";
@@ -20,9 +23,6 @@ const loadBusiness = () =>
     throw error;
   });
 
-const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm ${isActive ? "bg-emerald-100 text-emerald-900" : "text-stone-600"}`;
-
 function OwnerArea() {
   const business = useResource(loadBusiness);
 
@@ -34,12 +34,15 @@ function OwnerArea() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{business.data.name}</h2>
-        <nav className="flex gap-1">
+        <nav className="flex flex-wrap gap-1">
           <NavLink to="/" end className={navClass}>
             Stock
           </NavLink>
           <NavLink to="/surplus" className={navClass}>
             Surplus
+          </NavLink>
+          <NavLink to="/donations" className={navClass}>
+            Donations
           </NavLink>
           <NavLink to="/products" className={navClass}>
             Products
@@ -55,6 +58,7 @@ function OwnerArea() {
       <Routes>
         <Route path="/" element={<StockPage />} />
         <Route path="/surplus" element={<SurplusPage />} />
+        <Route path="/donations" element={<DonationsPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/sales" element={<SalesPage />} />
         <Route path="/history" element={<HistoryPage />} />
@@ -77,12 +81,10 @@ function SignedIn({ user }: { user: User }) {
           </Button>
         </div>
       </header>
-      {user.role === "owner" ? (
-        <OwnerArea />
-      ) : (
-        <p className="text-sm text-stone-600">
-          Screens for {user.role} accounts have not been built yet.
-        </p>
+      {user.role === "owner" && <OwnerArea />}
+      {user.role === "charity" && <CharityArea />}
+      {user.role === "admin" && (
+        <p className="text-sm text-stone-600">Admin screens have not been built yet.</p>
       )}
     </div>
   );
