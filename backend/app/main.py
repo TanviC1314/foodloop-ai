@@ -1,10 +1,19 @@
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import auth, businesses, charities, forecasts, inventory, products, sales
-from app.api.deps import DbSession
+from app.api import (
+    auth,
+    businesses,
+    charities,
+    donations,
+    forecasts,
+    inventory,
+    products,
+    sales,
+)
+from app.api.deps import DbSession, release_expired_donations
 from app.core.config import get_settings
 from app.core.errors import DomainError
 
@@ -42,10 +51,13 @@ def create_app() -> FastAPI:
     api.include_router(auth.router)
     api.include_router(businesses.router)
     api.include_router(charities.router)
-    api.include_router(products.router)
-    api.include_router(inventory.router)
+    # Stock held by lapsed listings is returned before it is read or changed.
+    fresh = [Depends(release_expired_donations)]
+    api.include_router(products.router, dependencies=fresh)
+    api.include_router(inventory.router, dependencies=fresh)
+    api.include_router(donations.router, dependencies=fresh)
     api.include_router(sales.router)
-    api.include_router(forecasts.router)
+    api.include_router(forecasts.router, dependencies=fresh)
     app.include_router(api)
     return app
 

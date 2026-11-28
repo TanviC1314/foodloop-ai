@@ -1,0 +1,69 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from pydantic import AwareDatetime, StringConstraints, model_validator
+
+from app.models.donation import DonationStatus
+from app.models.inventory import ProductCategory, StorageRequirement, Unit
+from app.schemas.common import RequestModel, ResponseModel
+from app.schemas.inventory import PositiveQuantity
+
+Notes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+CancelReason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)]
+
+
+class DonationCreateRequest(RequestModel):
+    batch_id: int
+    quantity: PositiveQuantity
+    pickup_from: AwareDatetime
+    pickup_until: AwareDatetime
+    notes: Notes | None = None  # for example allergens or where to collect
+    # The business, not the software, decides that food is safe to give away.
+    food_safety_confirmed: Literal[True]
+
+    @model_validator(mode="after")
+    def check_window(self) -> Self:
+        if self.pickup_until <= self.pickup_from:
+            raise ValueError("Pickup must end after it starts")
+        return self
+
+
+class DonationCancelRequest(RequestModel):
+    reason: CancelReason | None = None
+
+
+class StatusChangeResponse(ResponseModel):
+    from_status: DonationStatus | None
+    to_status: DonationStatus
+    changed_by: str | None  # None: changed automatically
+    note: str | None
+    created_at: datetime
+
+
+class FoodResponse(ResponseModel):
+    """What is being offered. Shared by the donor's and the charity's views."""
+
+    id: int
+    product_name: str
+    category: ProductCategory
+    storage: StorageRequirement
+    unit: Unit
+    quantity: Decimal
+    expiry_date: date
+    pickup_from: datetime
+    pickup_until: datetime
+    notes: str | None
+
+
+class DonationResponse(FoodResponse):
+    batch_id: int
+    status: DonationStatus
+    created_at: datetime
+    history: list[StatusChangeResponse]
+
+
+class AvailableDonationResponse(FoodResponse):
+    # The street address is shared only once a donation has been accepted.
+    business_name: str
+    city: str

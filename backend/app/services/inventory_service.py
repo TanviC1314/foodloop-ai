@@ -1,12 +1,13 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, contains_eager
 
 from app.core import clock
-from app.core.errors import BusinessRuleError, NotFoundError
+from app.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from app.models.business import Business
+from app.models.donation import ACTIVE_STATUSES, DonationListing
 from app.models.inventory import InventoryBatch, InventoryMovement, MovementType, Product
 from app.models.user import User
 from app.schemas.inventory import (
@@ -50,7 +51,7 @@ def create_batch(
     )
     db.add(batch)
     db.flush()
-    _apply_movement(db, batch, user, MovementType.RECEIVED, data.quantity)
+    apply_movement(db, batch, user.id, MovementType.RECEIVED, data.quantity)
     db.commit()
     return batch
 
@@ -59,7 +60,9 @@ def update_batch(
     db: Session, business: Business, batch_id: int, data: BatchUpdateRequest
 ) -> InventoryBatch:
     _check_dates(data.received_date, data.expiry_date)
-    batch = _lock_batch(db, business, batch_id)
+    batch = lock_batch(db, business, batch_id)
+    if data.expiry_date != batch.expiry_date:
+        _refuse_if_listed(db, batch)
     batch.received_date = data.received_date
     batch.expiry_date = data.expiry_date
     db.commit()
@@ -69,17 +72,18 @@ def update_batch(
 def record_movement(
     db: Session, business: Business, user: User, batch_id: int, data: MovementRequest
 ) -> InventoryBatch:
-    batch = _lock_batch(db, business, batch_id)
+    batch = lock_batch(db, business, batch_id)
     delta = -data.quantity if data.movement_type == MovementType.WASTE else data.quantity
-    _apply_movement(db, batch, user, data.movement_type, delta, data.reason)
+    apply_movement(db, batch, user.id, data.movement_type, delta, data.reason)
     db.commit()
     return batch
 
 
 def remove_batch(db: Session, business: Business, user: User, batch_id: int) -> None:
     """Take a batch off the shelf. The batch and its history are kept."""
-    batch = _lock_batch(db, business, batch_id)
-    _apply_movement(db, batch, user, MovementType.REMOVAL, -batch.quantity)
+    batch = lock_batch(db, business, batch_id)
+    _refuse_if_listed(db, batch)
+    apply_movement(db, batch, user.id, MovementType.REMOVAL, -batch.quantity)
     batch.removed_at = func.now()
     db.commit()
 
@@ -101,7 +105,7 @@ def list_movements(
     return list(db.scalars(query))
 
 
-def _lock_batch(db: Session, business: Business, batch_id: int) -> InventoryBatch:
+def lock_batch(db: Session, business: Business, batch_id: int) -> InventoryBatch:
     """Load a batch of this business, holding a row lock until the transaction ends."""
     batch = db.scalar(
         select(InventoryBatch)
@@ -118,10 +122,23 @@ def _lock_batch(db: Session, business: Business, batch_id: int) -> InventoryBatc
     return batch
 
 
-def _apply_movement(
+def _refuse_if_listed(db: Session, batch: InventoryBatch) -> None:
+    listed = db.scalar(
+        select(
+            exists().where(
+                DonationListing.batch_id == batch.id,
+                DonationListing.status.in_(ACTIVE_STATUSES),
+            )
+        )
+    )
+    if listed:
+        raise ConflictError("Cancel this batch's donation listing first")
+
+
+def apply_movement(
     db: Session,
     batch: InventoryBatch,
-    user: User,
+    user_id: int | None,
     movement_type: MovementType,
     delta: Decimal,
     reason: str | None = None,
@@ -134,7 +151,7 @@ def _apply_movement(
     db.add(
         InventoryMovement(
             batch_id=batch.id,
-            user_id=user.id,
+            user_id=user_id,
             movement_type=movement_type,
             quantity_delta=delta,
             quantity_after=new_quantity,

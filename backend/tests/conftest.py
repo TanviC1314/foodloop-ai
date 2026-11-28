@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator
 os.environ.setdefault("JWT_SECRET", "test-only-secret-not-used-anywhere-else")
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["APP_TIMEZONE"] = "UTC"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

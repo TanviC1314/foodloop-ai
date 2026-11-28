@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.models.business import Business
+from app.models.donation import ACTIVE_STATUSES, DonationListing
 from app.models.inventory import InventoryBatch, Product
 from app.models.sales import Sale
 from app.schemas.inventory import ProductRequest
@@ -53,6 +54,11 @@ def update_product(
     )
     if data.unit != product.unit and has_history:
         raise ConflictError("The unit cannot change once stock or sales have been recorded")
+    # A charity may already be relying on how the listed food is described.
+    safety_fields = ("category", "storage", "is_donatable")
+    changed = any(getattr(data, name) != getattr(product, name) for name in safety_fields)
+    if changed and _has_active_listing(db, product):
+        raise ConflictError("Cancel this product's donation listings before changing that")
     for field, value in data.model_dump().items():
         setattr(product, field, value)
     _commit_unique_name(db)
@@ -72,8 +78,22 @@ def archive_product(db: Session, business: Business, product_id: int) -> None:
     )
     if has_stock:
         raise ConflictError("Remove or write off the remaining stock before deleting this product")
+    if _has_active_listing(db, product):
+        raise ConflictError("Cancel this product's donation listings before deleting it")
     product.archived_at = func.now()
     db.commit()
+
+
+def _has_active_listing(db: Session, product: Product) -> bool:
+    listings = (
+        select(DonationListing.id)
+        .join(DonationListing.batch)
+        .where(
+            InventoryBatch.product_id == product.id,
+            DonationListing.status.in_(ACTIVE_STATUSES),
+        )
+    )
+    return db.scalar(select(listings.exists()))
 
 
 def _commit_unique_name(db: Session) -> None:

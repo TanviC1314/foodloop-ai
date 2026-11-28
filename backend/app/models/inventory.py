@@ -49,6 +49,8 @@ class MovementType(StrEnum):
     WASTE = "waste"
     ADJUSTMENT = "adjustment"
     REMOVAL = "removal"
+    DONATION_RESERVED = "donation_reserved"
+    DONATION_RELEASED = "donation_released"
 
 
 class Product(TimestampMixin, Base):
@@ -101,7 +103,8 @@ class InventoryMovement(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     batch_id: Mapped[int] = mapped_column(ForeignKey("inventory_batches.id"), index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    # Empty when the system moved the stock, for example when a listing expired.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     movement_type: Mapped[MovementType] = mapped_column(str_enum(MovementType))
     quantity_delta: Mapped[Decimal] = mapped_column(Quantity)
     quantity_after: Mapped[Decimal] = mapped_column(Quantity)
