@@ -20,7 +20,7 @@ migration exists. **Designed** means the table is planned and may still change.
 | `charities` | Partner profile, capacity, storage, collection hours | Implemented |
 | `charity_categories` | Food categories a charity accepts | Implemented |
 | `donation_listings` | A quantity of one batch offered for collection | Implemented |
-| `donation_requests` | A charity's match with or claim on a listing | Designed |
+| `donation_requests` | A charity's claim on a listing (matches are computed, not stored) | Designed |
 | `collection_schedules` | Agreed pickup time | Designed |
 | `donation_status_history` | Every status change: who, when, why | Implemented |
 | `notifications` | In-app messages per user | Designed |

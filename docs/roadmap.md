@@ -14,7 +14,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [x] Baseline demand forecast with time-based evaluation (`feat: add demand forecast baseline`)
 - [x] Batch-level surplus and expiry risk (`feat: add surplus prediction`)
 - [x] Charity profiles and donation listings (`feat: add charity profiles and donation listings`)
-- [ ] Charity matching with explanations (`feat: create donation matching service`)
+- [x] Charity matching with explanations (`feat: create donation matching service`)
 - [ ] Acceptance, scheduling, status history (`feat: add donation workflow`)
 - [ ] Dashboard from database data (`feat: add dashboard`)
 

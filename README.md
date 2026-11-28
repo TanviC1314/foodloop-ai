@@ -2,9 +2,9 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 in progress.** Inventory, sales import, surplus prediction and donation
-> listings work today. Charity matching, acceptance and collection, and the dashboard are
-> not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
+> **Status: Phase 1 in progress.** Inventory, sales import, surplus prediction, donation
+> listings and charity matching work today. Accepting and collecting donations, and the
+> dashboard, are not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
 
 ## The problem
 
@@ -39,7 +39,8 @@ expiry-dated batches and every change is recorded.
 | Surplus per stock batch with donate, discount or remove advice | Working |
 | Charity profiles | Working |
 | Donation listings with reserved stock, expiry, cancellation and history | Working |
-| Charity matching, acceptance and collection | Planned |
+| Rule-based charity matching with reasons and a score breakdown ([how](docs/matching.md)) | Working |
+| Acceptance and collection | Planned |
 | Dashboard and notifications | Planned |
 
 ## Architecture
@@ -157,7 +158,9 @@ cd backend; .venv\Scripts\python -m app.ml.synthetic --days 180 --out ..\synthet
    **Manage → Offer for donation** on the **Stock** screen.
 2. Open **Donations** to see the listing and its history. The quantity has left your stock
    until you cancel or the collection time passes.
-3. Sign out, create a **charity** account, register the organisation and see the listing.
+3. Sign out, create a **charity** account and register an organisation in the same city
+   that accepts that food. The listing appears, with the reasons it matched.
+4. Back as the shop, choose **Matches** on the listing to see charities ranked.
 
 ## Local development
 
@@ -252,7 +255,8 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /donations` | List part of a batch (reserves the stock) |
 | `GET /donations`, `GET /donations/{id}` | A shop's listings and their history |
 | `POST /donations/{id}/cancel` | Cancel and return the stock |
-| `GET /donations/available` | Open listings, for charities |
+| `GET /donations/available` | Open listings this charity can take |
+| `GET /donations/{id}/matches` | Ranked charities for a shop's open listing |
 | `GET /health` | API and database check |
 
 ## Screenshots
@@ -265,7 +269,8 @@ To be added when the Phase 1 workflow is complete.
 
 ## Limitations
 
-- A donation cannot yet be matched, accepted or collected.
+- A donation cannot yet be accepted or collected.
+- Matching compares city names, not distances ([details](docs/matching.md)).
 - **Charities are not verified.** Anyone can register as one and see which businesses
   have surplus food and in which city. Do not run this for real users yet.
 - A lapsed listing is closed when the application is next used, not at that exact
@@ -283,7 +288,6 @@ To be added when the Phase 1 workflow is complete.
   the token in `localStorage`. Do not expose this to the public internet yet.
 - One business per owner account, and one timezone per installation.
 - The business profile can be edited through the API but has no edit screen yet.
-- A charity's categories, storage and hours are recorded but not yet used to filter.
 - The web client has no automated tests yet.
 - FoodLoop does not judge food safety. The business remains responsible for what it donates.
 

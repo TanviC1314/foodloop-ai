@@ -44,6 +44,8 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Latest pickup time | End of the expiry date | Food must not be collected after it expires |
 | Editing listed food | Storage, category, donatable flag and expiry are locked | A charity may rely on them |
 | Shop address | Not shown to charities before acceptance | Share only what is needed to decide |
+| Location in Phase 1 | Same city, no distance | No coordinates are collected yet |
+| What charities see | Only listings they can take | Prevents food going where it cannot be stored |
 | Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |
 | Authentication | Email and password with JWT, roles enforced from Phase 1 | Ownership cannot be retrofitted safely; hardening is Phase 3 |
 
