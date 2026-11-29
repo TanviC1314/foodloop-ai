@@ -4,7 +4,7 @@ import { inventoryApi, productApi } from "../api/endpoints";
 import AddStockForm from "../components/AddStockForm";
 import BatchEditor from "../components/BatchEditor";
 import { Button, Card, ErrorMessage, Table } from "../components/ui";
-import { formatQuantity } from "../format";
+import { formatUnit } from "../format";
 import { useResource } from "../hooks";
 import type { Batch } from "../types";
 
@@ -60,9 +60,7 @@ export default function StockPage() {
               <Fragment key={batch.id}>
                 <tr>
                   <td className="font-medium">{batch.product.name}</td>
-                  <td>
-                    {formatQuantity(batch.quantity)} {batch.product.unit}
-                  </td>
+                  <td>{formatUnit(batch.quantity, batch.product.unit)}</td>
                   <td>{batch.expiry_date}</td>
                   <td>
                     <span

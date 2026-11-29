@@ -6,8 +6,8 @@ export default function ImportReportCard({ report }: { report: ImportReport }) {
   return (
     <Card title={`Result for ${report.filename}`}>
       <p role="status" className="text-sm">
-        {report.rows_imported} of {report.rows_total} rows saved ·{" "}
-        {report.rows_duplicate} duplicates skipped · {report.rows_rejected} rejected
+        {report.rows_imported} of {report.rows_total} rows saved · {report.rows_duplicate}{" "}
+        duplicates skipped · {report.rows_rejected} rejected
       </p>
       {report.ignored_columns.length > 0 && (
         <p className="mt-1 text-sm text-amber-900">

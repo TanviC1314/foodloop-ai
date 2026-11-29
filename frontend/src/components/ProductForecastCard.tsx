@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
-import { formatAmount, label } from "../format";
+import { formatAmount, formatUnit, label } from "../format";
 import type { Action, ProductForecast } from "../types";
 import DonationForm from "./DonationForm";
 import { Button, Card, Table } from "./ui";
@@ -26,7 +26,7 @@ export default function ProductForecastCard({ forecast }: { forecast: ProductFor
   const [offering, setOffering] = useState<number | null>(null);
   const [listed, setListed] = useState<number[]>([]);
   const amount = (value: string | null) =>
-    value === null ? "Unknown" : `${formatAmount(value)} ${forecast.unit}`;
+    value === null ? "Unknown" : formatUnit(Math.round(Number(value) * 10) / 10, forecast.unit);
 
   return (
     <Card title={forecast.product_name}>

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { donationApi } from "../../api/endpoints";
 import { Button, Card, ErrorMessage } from "../../components/ui";
-import { formatDateTime, formatQuantity, label } from "../../format";
+import { formatDateTime, formatUnit, label } from "../../format";
 import { useAction, useResource } from "../../hooks";
 import type { AvailableDonation, Blocker } from "../../types";
 
@@ -19,7 +19,7 @@ export default function AvailableDonationsPage() {
   const navigate = useNavigate();
 
   const accept = (donation: AvailableDonation) => {
-    const what = `${formatQuantity(donation.quantity)} ${donation.unit} of ${donation.product_name}`;
+    const what = `${formatUnit(donation.quantity, donation.unit)} of ${donation.product_name}`;
     if (!window.confirm(`Accept ${what}? The shop will expect you to collect it.`)) return;
     void action.run(async () => {
       try {
@@ -50,7 +50,7 @@ export default function AvailableDonationsPage() {
       {data?.listings.map((donation) => (
         <Card key={donation.id} title={donation.product_name}>
           <p className="text-sm font-medium">
-            {formatQuantity(donation.quantity)} {donation.unit} from {donation.business_name},{" "}
+            {formatUnit(donation.quantity, donation.unit)} from {donation.business_name},{" "}
             {donation.city}
           </p>
           <p className="text-sm text-stone-600">

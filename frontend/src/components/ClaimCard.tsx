@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { claimApi } from "../api/endpoints";
-import { formatDateTime, formatQuantity, label, toLocalInput } from "../format";
+import { formatDateTime, formatUnit, label, toLocalInput } from "../format";
 import { useAction } from "../hooks";
 import type { Claim } from "../types";
 import { StatusBadge } from "./DonationRow";
@@ -47,7 +47,7 @@ export default function ClaimCard({
   return (
     <Card title={claim.product_name}>
       <p className="text-sm font-medium">
-        {formatQuantity(claim.quantity)} {claim.unit} from {claim.business_name}, {claim.city}{" "}
+        {formatUnit(claim.quantity, claim.unit)} from {claim.business_name}, {claim.city}{" "}
         {status ? (
           <StatusBadge status={status} />
         ) : (

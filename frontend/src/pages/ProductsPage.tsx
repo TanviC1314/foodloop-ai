@@ -73,7 +73,12 @@ export default function ProductsPage() {
             value={form.unit_price}
             onChange={set("unit_price")}
           />
-          <Select label="Storage" options={STORAGE} value={form.storage} onChange={set("storage")} />
+          <Select
+            label="Storage"
+            options={STORAGE}
+            value={form.storage}
+            onChange={set("storage")}
+          />
           <label className="flex items-center gap-2 py-2 text-sm">
             <input
               type="checkbox"

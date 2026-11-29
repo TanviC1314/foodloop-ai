@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { donationApi } from "../api/endpoints";
-import { formatDateTime, formatQuantity, label } from "../format";
+import { formatDateTime, formatUnit, label } from "../format";
 import { useAction } from "../hooks";
 import type { Donation, DonationStatus } from "../types";
 import ListingMatches from "./ListingMatches";
@@ -47,7 +47,7 @@ export default function DonationRow({
   const [reason, setReason] = useState("");
   const { status, collection } = donation;
   const cancellable = ["available", "accepted", "collection_scheduled"].includes(status);
-  const amount = `${formatQuantity(donation.quantity)} ${donation.unit}`;
+  const amount = formatUnit(donation.quantity, donation.unit);
 
   const toggle = (next: Panel) => setPanel(panel === next ? null : next);
 

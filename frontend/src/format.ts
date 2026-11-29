@@ -25,3 +25,24 @@ export function toLocalInput(moment: Date): string {
 
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+const PLURALS: Record<string, string> = { unit: "units", pack: "packs", litre: "litres" };
+
+/** "1 unit", "6 units", "2.5 kg" */
+export function formatUnit(quantity: string | number, unit: string): string {
+  const word = Number(quantity) === 1 ? unit : (PLURALS[unit] ?? unit);
+  const amount = Number(quantity).toLocaleString(undefined, { maximumFractionDigits: 3 });
+  return `${amount} ${word}`;
+}
+
+/** Totals in different units are listed side by side, never added. */
+export const formatTotals = (totals: { unit: string; quantity: string }[]) =>
+  totals.map((total) => formatUnit(total.quantity, total.unit)).join(" · ") || "0";
+
+/** No currency symbol: the application does not know the shop's currency. */
+export const formatMoney = (value: string | number) =>
+  Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "2026-11-23" → "23 Nov", without shifting the date across timezones. */
+export const formatDay = (value: string) =>
+  new Date(`${value}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });

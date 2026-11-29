@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { inventoryApi } from "../api/endpoints";
-import { formatQuantity, todayInput } from "../format";
+import { formatUnit, todayInput } from "../format";
 import { useAction } from "../hooks";
 import type { Batch, MovementInput } from "../types";
 import DonationForm from "./DonationForm";
@@ -43,7 +43,7 @@ export default function BatchEditor({ batch, onDone }: { batch: Batch; onDone: (
   };
 
   const remove = () => {
-    const amount = `${formatQuantity(batch.quantity)} ${batch.product.unit}`;
+    const amount = formatUnit(batch.quantity, batch.product.unit);
     if (window.confirm(`Remove this batch (${amount} of ${batch.product.name})?`)) {
       apply(() => inventoryApi.remove(batch.id));
     }

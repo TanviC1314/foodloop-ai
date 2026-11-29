@@ -83,12 +83,7 @@ export interface Movement {
   batch_id: number;
   product_name: string;
   movement_type:
-    | "received"
-    | "waste"
-    | "adjustment"
-    | "removal"
-    | "donation_reserved"
-    | "donation_released";
+    "received" | "waste" | "adjustment" | "removal" | "donation_reserved" | "donation_released";
   quantity_delta: string;
   quantity_after: string;
   reason: string | null;
@@ -274,4 +269,47 @@ export interface CharityMatch extends MatchInfo {
 
 export interface ListingMatches extends Unmatched {
   matches: CharityMatch[];
+}
+
+export interface UnitTotal {
+  unit: Product["unit"];
+  quantity: string;
+}
+
+export interface Dashboard {
+  as_of: string;
+  at_risk: {
+    expired: number;
+    expiring_soon: number;
+    batches: {
+      batch_id: number;
+      product_name: string;
+      unit: Product["unit"];
+      quantity: string;
+      expiry_date: string;
+      days_to_expiry: number;
+      expiry_status: ExpiryStatus;
+    }[];
+  };
+  surplus: {
+    forecast_at: string;
+    horizon_days: number;
+    outdated: boolean;
+    total_value: string;
+    totals: UnitTotal[];
+    products: { product_name: string; unit: Product["unit"]; quantity: string; value: string }[];
+    unknown_products: number;
+  } | null;
+  donations: {
+    open: number;
+    held: number;
+    collected: number;
+    completed: number;
+    overdue: number;
+    rescued: UnitTotal[];
+    accepted: number;
+    decided: number;
+    acceptance_rate: number | null;
+  };
+  weekly_collections: { week_start: string; donations: number }[];
 }

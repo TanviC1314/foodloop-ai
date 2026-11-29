@@ -1,4 +1,5 @@
 import { isAxiosError } from "axios";
+import { lazy, Suspense } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router";
 import { businessApi } from "./api/endpoints";
 import { useAuth } from "./auth/AuthContext";
@@ -15,6 +16,9 @@ import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
 import SurplusPage from "./pages/SurplusPage";
 import type { User } from "./types";
+
+// Loaded on demand: the chart library is large and only the dashboard needs it.
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 
 /** `null` means the owner has not registered a business yet. */
 const loadBusiness = () =>
@@ -36,6 +40,9 @@ function OwnerArea() {
         <h2 className="text-lg font-semibold">{business.data.name}</h2>
         <nav className="flex flex-wrap gap-1">
           <NavLink to="/" end className={navClass}>
+            Dashboard
+          </NavLink>
+          <NavLink to="/stock" className={navClass}>
             Stock
           </NavLink>
           <NavLink to="/surplus" className={navClass}>
@@ -56,7 +63,15 @@ function OwnerArea() {
         </nav>
       </div>
       <Routes>
-        <Route path="/" element={<StockPage />} />
+        <Route
+          path="/"
+          element={
+            <Suspense fallback={<p className="text-stone-500">Loading…</p>}>
+              <DashboardPage />
+            </Suspense>
+          }
+        />
+        <Route path="/stock" element={<StockPage />} />
         <Route path="/surplus" element={<SurplusPage />} />
         <Route path="/donations" element={<DonationsPage />} />
         <Route path="/products" element={<ProductsPage />} />

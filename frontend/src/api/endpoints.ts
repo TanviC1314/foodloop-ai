@@ -3,6 +3,7 @@ import type {
   Charity,
   CharityInput,
   Claim,
+  Dashboard,
   Donation,
   DonationInput,
   Batch,
@@ -100,4 +101,8 @@ export const claimApi = {
   withdraw: (id: number) => http.post<Claim>(`/claims/${id}/withdraw`, {}).then(data),
   confirmCollection: (id: number) =>
     http.post<Claim>(`/claims/${id}/confirm-collection`).then(data),
+};
+
+export const dashboardApi = {
+  get: () => http.get<Dashboard>("/dashboard").then(data),
 };

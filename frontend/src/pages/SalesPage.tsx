@@ -54,9 +54,7 @@ export default function SalesPage() {
           </Button>
         </form>
         <div className="mt-3">
-          <ErrorMessage
-            message={tooLarge ? "The file is larger than 2 MB. Split it up." : error}
-          />
+          <ErrorMessage message={tooLarge ? "The file is larger than 2 MB. Split it up." : error} />
         </div>
       </Card>
 
