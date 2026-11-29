@@ -12,11 +12,12 @@ from app.api import (
     donations,
     forecasts,
     inventory,
+    notifications,
     products,
     sales,
     stock_imports,
 )
-from app.api.deps import DbSession, release_expired_donations
+from app.api.deps import DbSession, release_expired_donations, send_due_reminders
 from app.core.config import get_settings
 from app.core.errors import DomainError
 
@@ -63,6 +64,8 @@ def create_app() -> FastAPI:
     api.include_router(claims.router, dependencies=fresh)
     api.include_router(dashboard.router, dependencies=fresh)
     api.include_router(sales.router)
+    due = [*fresh, Depends(send_due_reminders)]
+    api.include_router(notifications.router, dependencies=due)
     api.include_router(forecasts.router, dependencies=fresh)
     app.include_router(api)
     return app

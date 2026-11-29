@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 
 from app.core import clock
-from app.services import donation_service, inventory_service
+from app.services import donation_service, inventory_service, notification_service
 from tests.conftest import TEST_DATABASE_URL
 
 pytestmark = pytest.mark.skipif(
@@ -260,3 +260,42 @@ def test_simultaneous_stock_imports_add_each_batch_once(
 
     assert sorted(results) == [(201, 0)] * 3 + [(201, 5)]
     assert len(client.get("/api/v1/inventory", headers=headers).json()) == 5
+
+
+@pytest.fixture
+def slow_notifications(monkeypatch):
+    original = notification_service._add
+
+    def slow(*args, **kwargs):
+        time.sleep(0.2)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(notification_service, "_add", slow)
+
+
+def test_simultaneous_reads_send_each_reminder_once(
+    client, owner_with_business, register, midday, monkeypatch, slow_notifications
+):
+    owner = owner_with_business()
+    batch = _donatable_batch(client, owner, 10)
+    charity = _charity(client, register, "help@example.org")
+    offer = _offer(batch["id"], 5, minutes=300)
+    listing = client.post("/api/v1/donations", headers=owner, json=offer).json()["id"]
+    client.post(f"/api/v1/donations/{listing}/accept", headers=charity)
+    booking = {
+        "scheduled_at": (midday + timedelta(hours=3)).isoformat(),
+        "collector_name": "Sam",
+    }
+    booked = client.post(f"/api/v1/claims/{listing}/schedule", headers=charity, json=booking)
+    assert booked.status_code == 200, booked.text
+    monkeypatch.setattr(clock, "now", lambda: midday + timedelta(hours=2))
+
+    def read(_: int) -> int:
+        return client.get("/api/v1/notifications", headers=charity).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        statuses = list(pool.map(read, range(4)))
+
+    assert statuses == [200] * 4
+    notifications = client.get("/api/v1/notifications", headers=charity).json()["notifications"]
+    assert [n["type"] for n in notifications].count("collection_reminder") == 1

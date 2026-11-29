@@ -24,7 +24,7 @@ from app.models.donation import (
 from app.models.inventory import InventoryBatch, MovementType, Product, Unit
 from app.models.user import User
 from app.schemas.donation import DonationCreateRequest
-from app.services import inventory_service, product_service
+from app.services import inventory_service, notification_service, product_service
 
 _WHOLE_UNITS = {Unit.UNIT, Unit.PACK}
 
@@ -47,8 +47,8 @@ def create_listing(
         db, batch, user.id, MovementType.DONATION_RESERVED, -data.quantity, "Listed for donation"
     )
     listing = DonationListing(
-        business_id=business.id,
-        batch_id=batch.id,
+        business=business,
+        batch=batch,
         created_by=user.id,
         quantity=data.quantity,
         status=DonationStatus.AVAILABLE,
@@ -65,6 +65,8 @@ def create_listing(
         ],
     )
     db.add(listing)
+    db.flush()
+    notification_service.listing_opened(db, listing)
     db.commit()
     return get_listing(db, business, listing.id)
 
@@ -98,6 +100,7 @@ def cancel_listing(
             raise BusinessRuleError("A charity has accepted this, so give them a reason")
         claim.status = RequestStatus.CANCELLED
         claim.closing_note = reason
+        notification_service.cancelled(db, listing, claim.charity, reason)
     release(db, listing, DonationStatus.CANCELLED, user.id, reason or None)
     db.commit()
     return get_listing(db, business, listing.id)

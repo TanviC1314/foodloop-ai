@@ -11,7 +11,12 @@ from app.core.security import decode_access_token
 from app.models.business import Business
 from app.models.charity import Charity
 from app.models.user import User, UserRole
-from app.services import business_service, charity_service, donation_service
+from app.services import (
+    business_service,
+    charity_service,
+    donation_service,
+    notification_service,
+)
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -64,3 +69,7 @@ CurrentCharity = Annotated[Charity, Depends(get_current_charity)]
 
 def release_expired_donations(db: DbSession) -> None:
     donation_service.expire_due_listings(db)
+
+
+def send_due_reminders(db: DbSession) -> None:
+    notification_service.send_due_reminders(db)

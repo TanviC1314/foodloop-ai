@@ -134,3 +134,5 @@ class CollectionSchedule(TimestampMixin, Base):
     )
     scheduled_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     collector_name: Mapped[str] = mapped_column(String(120))
+    # Set once reminded, or when the time was booked too close to need a reminder.
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

@@ -28,7 +28,7 @@ from app.models.donation import (
 from app.models.inventory import InventoryBatch
 from app.models.user import User
 from app.schemas.donation import ScheduleRequest
-from app.services import donation_service, match_service
+from app.services import donation_service, notification_service, pairing
 from app.services.matching import Blocker
 
 # A time picked "now" is slightly in the past by the time it arrives.
@@ -58,7 +58,7 @@ def accept(db: Session, charity: Charity, user: User, listing_id: int) -> Donati
         raise NotFoundError("Donation not found")
     if listing.status != DonationStatus.AVAILABLE or listing.pickup_until <= clock.now():
         raise ConflictError("This donation is no longer available")
-    match = match_service.assess_pair(listing, charity)
+    match = pairing.assess_pair(listing, charity)
     if not match.eligible:
         raise _does_not_fit(match.blockers)
 
@@ -72,6 +72,7 @@ def accept(db: Session, charity: Charity, user: User, listing_id: int) -> Donati
         )
     )
     donation_service.record_status(db, listing, DonationStatus.ACCEPTED, user.id)
+    notification_service.accepted(db, listing, charity)
     db.commit()
     return get_claim(db, charity, listing_id)
 
@@ -82,7 +83,7 @@ def schedule(
     """Set or change the collection time."""
     listing, claim = _held_claim(db, charity, listing_id)
     # The profile may have changed since accepting. Hours are checked precisely below.
-    blockers = [b for b in match_service.assess_pair(listing, charity).blockers]
+    blockers = [b for b in pairing.assess_pair(listing, charity).blockers]
     blockers = [b for b in blockers if b != Blocker.HOURS]
     if blockers:
         raise _does_not_fit(blockers)
@@ -97,11 +98,16 @@ def schedule(
         raise BusinessRuleError("That time is outside your collection hours")
     _check_capacity(db, charity, claim, local.date())
 
-    if claim.schedule is None:
+    changed = claim.schedule is not None
+    if not changed:
         claim.schedule = CollectionSchedule(scheduled_at=when, collector_name=data.collector_name)
     else:
         claim.schedule.scheduled_at = when
         claim.schedule.collector_name = data.collector_name
+    # Someone who has just booked a time this close does not need reminding of it.
+    booked_late = when - clock.now() <= notification_service.REMINDER_LEAD
+    claim.schedule.reminder_sent_at = clock.now() if booked_late else None
+    notification_service.scheduled(db, listing, charity, when, data.collector_name, changed=changed)
     donation_service.record_status(
         db,
         listing,
@@ -121,10 +127,13 @@ def withdraw(
     claim.status = RequestStatus.WITHDRAWN
     claim.closing_note = reason or None
     note = f"Withdrawn: {reason}" if reason else "Withdrawn by the charity"
-    if listing.pickup_until <= clock.now():
-        donation_service.release(db, listing, DonationStatus.EXPIRED, user.id, note)
-    else:
+    reopened = listing.pickup_until > clock.now()
+    if reopened:
         donation_service.record_status(db, listing, DonationStatus.AVAILABLE, user.id, note)
+        notification_service.listing_opened(db, listing, withdrawn_by=charity)
+    else:
+        donation_service.release(db, listing, DonationStatus.EXPIRED, user.id, note)
+    notification_service.withdrawn(db, listing, charity, reason, reopened=reopened)
     db.commit()
     return get_claim(db, charity, listing_id)
 
