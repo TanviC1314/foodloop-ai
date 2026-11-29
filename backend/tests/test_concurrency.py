@@ -227,3 +227,36 @@ def test_simultaneous_bookings_cannot_exceed_daily_capacity(
         statuses = list(pool.map(book, listings))
 
     assert sorted(statuses) == [200, 409, 409]
+
+
+def test_simultaneous_stock_imports_add_each_batch_once(
+    client, owner_with_business, slow_stock_changes
+):
+    headers = owner_with_business()
+    # The product exists already, so no unique constraint can stand in for the lock.
+    client.post(
+        "/api/v1/products",
+        headers=headers,
+        json={"name": "Loaf", "category": "bakery", "unit": "unit", "unit_price": "3"},
+    )
+    today = clock.today()
+    header = "product_name,quantity,received_date,expiry_date,category,unit,unit_price,storage"
+    rows = [
+        f"Loaf,4,{today - timedelta(days=i)},{today + timedelta(days=2)},bakery,unit,3,ambient"
+        for i in range(5)
+    ]
+    content = "\n".join([header, *rows]).encode()
+
+    def upload(_: int) -> tuple[int, int]:
+        response = client.post(
+            "/api/v1/inventory/imports",
+            headers=headers,
+            files={"file": ("stock.csv", content, "text/csv")},
+        )
+        return response.status_code, response.json().get("rows_imported")
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(upload, range(4)))
+
+    assert sorted(results) == [(201, 0)] * 3 + [(201, 5)]
+    assert len(client.get("/api/v1/inventory", headers=headers).json()) == 5

@@ -14,6 +14,7 @@ from app.api import (
     inventory,
     products,
     sales,
+    stock_imports,
 )
 from app.api.deps import DbSession, release_expired_donations
 from app.core.config import get_settings
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     # Stock held by lapsed listings is returned before it is read or changed.
     fresh = [Depends(release_expired_donations)]
     api.include_router(products.router, dependencies=fresh)
+    api.include_router(stock_imports.router, dependencies=fresh)
     api.include_router(inventory.router, dependencies=fresh)
     api.include_router(donations.router, dependencies=fresh)
     api.include_router(claims.router, dependencies=fresh)

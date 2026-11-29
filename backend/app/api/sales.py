@@ -4,9 +4,10 @@ from fastapi import APIRouter, Query, UploadFile, status
 
 from app.api.deps import CurrentBusiness, CurrentOwner, DbSession
 from app.models.sales import SalesImport
-from app.schemas.sales import ImportReportResponse, ImportSummaryResponse, SaleResponse
+from app.schemas.imports import ImportReportResponse, ImportSummaryResponse
+from app.schemas.sales import SaleResponse
 from app.services import sales_service
-from app.services.sales_csv import MAX_BYTES
+from app.services.csv_common import MAX_BYTES
 
 router = APIRouter(prefix="/sales", tags=["sales"])
 

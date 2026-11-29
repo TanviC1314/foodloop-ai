@@ -2,38 +2,22 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Numeric,
-    String,
     UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+from app.models.imports import ImportReportMixin
 from app.models.inventory import Product, Quantity
 
 
-class SalesImport(Base):
-    """One uploaded CSV file and what happened to each of its rows."""
-
+class SalesImport(ImportReportMixin, Base):
     __tablename__ = "sales_imports"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
-    uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    filename: Mapped[str] = mapped_column(String(255))
-    rows_total: Mapped[int]
-    rows_imported: Mapped[int]
-    rows_duplicate: Mapped[int]
-    rows_rejected: Mapped[int]
-    ignored_columns: Mapped[list[str]] = mapped_column(JSON)
-    issues: Mapped[list[dict]] = mapped_column(JSON)
-    issues_truncated: Mapped[bool]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Sale(Base):

@@ -10,6 +10,7 @@ from app.models.donation import (
     RequestStatus,
 )
 from app.models.forecast import Forecast, ForecastBatch, ForecastRun, ForecastStatus
+from app.models.imports import StockImport
 from app.models.inventory import (
     InventoryBatch,
     InventoryMovement,
@@ -45,6 +46,7 @@ __all__ = [
     "RequestStatus",
     "Sale",
     "SalesImport",
+    "StockImport",
     "StorageRequirement",
     "Unit",
     "User",

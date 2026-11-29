@@ -4,8 +4,9 @@ from decimal import Decimal
 import pytest
 
 from app.core.errors import BusinessRuleError
-from app.services import sales_csv
-from app.services.sales_csv import IssueKind, parse_sales_csv
+from app.services import csv_common
+from app.services.csv_common import IssueKind
+from app.services.sales_csv import parse_sales_csv
 
 TODAY = date(2026, 3, 10)
 PRODUCTS = {"croissant": 1, "sourdough loaf": 2}
@@ -46,7 +47,7 @@ def test_excel_style_file_with_bom_crlf_blank_lines_and_extra_columns():
     ("line", "message"),
     [
         (",Croissant,1,", "date is missing"),
-        ("01/03/2026,Croissant,1,", "not a date in YYYY-MM-DD form"),
+        ("01/03/2026,Croissant,1,", "date '01/03/2026' is not a date in YYYY-MM-DD form"),
         ("20260301,Croissant,1,", "not a date in YYYY-MM-DD form"),
         ("2026-02-30,Croissant,1,", "not a date in YYYY-MM-DD form"),
         ("2026-03-11,Croissant,1,", "is in the future"),
@@ -119,8 +120,8 @@ def test_unreadable_file_is_refused(content, message):
 
 def test_size_and_row_limits(monkeypatch):
     with pytest.raises(BusinessRuleError, match="larger than 2 MB"):
-        parse_sales_csv(b"x" * (sales_csv.MAX_BYTES + 1), PRODUCTS, TODAY)
+        parse_sales_csv(b"x" * (csv_common.MAX_BYTES + 1), PRODUCTS, TODAY)
 
-    monkeypatch.setattr(sales_csv, "MAX_ROWS", 2)
+    monkeypatch.setattr(csv_common, "MAX_ROWS", 2)
     with pytest.raises(BusinessRuleError, match="more than 2 rows"):
         parse(HEADER + "2026-03-01,Croissant,1,\n" * 3)

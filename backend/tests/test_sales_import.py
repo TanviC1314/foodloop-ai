@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services import sales_service
+from app.services import import_common
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "sample"
 HEADER = "date,product_name,quantity_sold\n"
@@ -95,7 +95,7 @@ def test_unreadable_file_saves_nothing(client, owner):
 
 
 def test_long_issue_lists_are_truncated_but_counted(client, owner, monkeypatch):
-    monkeypatch.setattr(sales_service, "MAX_STORED_ISSUES", 2)
+    monkeypatch.setattr(import_common, "MAX_STORED_ISSUES", 2)
 
     report = upload(client, owner, HEADER + "bad,Croissant,1\n" * 3).json()
 

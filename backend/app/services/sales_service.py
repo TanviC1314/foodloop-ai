@@ -1,20 +1,16 @@
-from dataclasses import asdict
 from decimal import Decimal
-from pathlib import PurePosixPath
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, contains_eager
 
 from app.core import clock
-from app.core.errors import NotFoundError
 from app.models.business import Business
 from app.models.inventory import Product
 from app.models.sales import Sale, SalesImport
 from app.models.user import User
-from app.services import product_service
-from app.services.sales_csv import Issue, IssueKind, SaleRow, parse_sales_csv
-
-MAX_STORED_ISSUES = 200
+from app.services import import_common, product_service
+from app.services.csv_common import Issue, IssueKind
+from app.services.sales_csv import SaleRow, parse_sales_csv
 
 
 def import_sales(
@@ -24,10 +20,7 @@ def import_sales(
 
     Imports are history: they do not change current stock.
     """
-    # One import per business at a time, so the duplicate check below cannot race.
-    db.execute(
-        select(Business.id).where(Business.id == business.id).with_for_update(key_share=True)
-    )
+    import_common.lock_imports(db, business)
     products = {p.name.lower(): p.id for p in product_service.list_products(db, business)}
     parsed = parse_sales_csv(content, products, clock.today())
 
@@ -47,20 +40,17 @@ def import_sales(
                     f"({existing.normalize():f}); the saved value was kept",
                 )
             )
-    issues.sort(key=lambda issue: issue.row)
 
-    rejected = sum(issue.kind == IssueKind.ERROR for issue in issues)
     sales_import = SalesImport(
-        business_id=business.id,
-        uploaded_by=user.id,
-        filename=_clean_filename(filename),
-        rows_total=parsed.rows_total,
-        rows_imported=len(new_rows),
-        rows_duplicate=len(issues) - rejected,
-        rows_rejected=rejected,
-        ignored_columns=parsed.ignored_columns,
-        issues=[asdict(issue) for issue in issues[:MAX_STORED_ISSUES]],
-        issues_truncated=len(issues) > MAX_STORED_ISSUES,
+        **import_common.report_fields(
+            business,
+            user,
+            filename,
+            parsed.rows_total,
+            len(new_rows),
+            issues,
+            parsed.ignored_columns,
+        )
     )
     db.add(sales_import)
     db.flush()
@@ -78,25 +68,12 @@ def import_sales(
     return sales_import
 
 
-def list_imports(db: Session, business: Business, limit: int = 20) -> list[SalesImport]:
-    query = (
-        select(SalesImport)
-        .where(SalesImport.business_id == business.id)
-        .order_by(SalesImport.id.desc())
-        .limit(limit)
-    )
-    return list(db.scalars(query))
+def list_imports(db: Session, business: Business) -> list[SalesImport]:
+    return import_common.list_imports(db, SalesImport, business)
 
 
 def get_import(db: Session, business: Business, import_id: int) -> SalesImport:
-    sales_import = db.scalar(
-        select(SalesImport).where(
-            SalesImport.id == import_id, SalesImport.business_id == business.id
-        )
-    )
-    if sales_import is None:
-        raise NotFoundError("Import not found")
-    return sales_import
+    return import_common.get_import(db, SalesImport, business, import_id)
 
 
 def list_sales(
@@ -125,9 +102,3 @@ def _recorded_quantities(db: Session, rows: list[SaleRow]) -> dict[tuple, Decima
         Sale.sale_date.between(min(dates), max(dates)),
     )
     return {(product_id, day): quantity for product_id, day, quantity in db.execute(query)}
-
-
-def _clean_filename(filename: str) -> str:
-    name = PurePosixPath(filename.replace("\\", "/")).name
-    printable = "".join(character for character in name if character.isprintable())
-    return printable[:255] or "upload.csv"
