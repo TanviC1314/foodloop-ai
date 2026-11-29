@@ -1,9 +1,13 @@
 import { isAxiosError } from "axios";
 import { NavLink, Navigate, Route, Routes } from "react-router";
 import { charityApi } from "../../api/endpoints";
+import NotificationsLink from "../../components/NotificationsLink";
 import { ErrorMessage } from "../../components/ui";
 import { useResource } from "../../hooks";
 import { navClass } from "../../navigation";
+import { useUnreadCount } from "../../notifications";
+import type { AppNotification } from "../../types";
+import NotificationsPage from "../NotificationsPage";
 import AvailableDonationsPage from "./AvailableDonationsPage";
 import CharityProfileForm from "./CharityProfileForm";
 import ClaimsPage from "./ClaimsPage";
@@ -15,8 +19,14 @@ const loadCharity = () =>
     throw error;
   });
 
+const destination = ({ type }: AppNotification) =>
+  type === "new_match"
+    ? { to: "/", text: "See available" }
+    : { to: "/collections", text: "Open my collections" };
+
 export default function CharityArea() {
   const charity = useResource(loadCharity);
+  const unread = useUnreadCount();
 
   if (charity.error) return <ErrorMessage message={charity.error} />;
   if (charity.data === undefined) return <p className="text-stone-500">Loading…</p>;
@@ -36,11 +46,22 @@ export default function CharityArea() {
           <NavLink to="/profile" className={navClass}>
             Profile
           </NavLink>
+          <NotificationsLink unread={unread.count} />
         </nav>
       </div>
       <Routes>
         <Route path="/" element={<AvailableDonationsPage />} />
         <Route path="/collections" element={<ClaimsPage />} />
+        <Route
+          path="/notifications"
+          element={
+            <NotificationsPage
+              unread={unread.count}
+              onRead={unread.refresh}
+              destination={destination}
+            />
+          }
+        />
         <Route
           path="/profile"
           element={<CharityProfileForm charity={charity.data} onSaved={charity.reload} />}

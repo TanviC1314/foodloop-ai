@@ -3,14 +3,17 @@ import { lazy, Suspense } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router";
 import { businessApi } from "./api/endpoints";
 import { useAuth } from "./auth/AuthContext";
+import NotificationsLink from "./components/NotificationsLink";
 import { Button, ErrorMessage } from "./components/ui";
 import { useResource } from "./hooks";
 import { navClass } from "./navigation";
+import { useUnreadCount } from "./notifications";
 import AuthPage from "./pages/AuthPage";
 import BusinessSetupPage from "./pages/BusinessSetupPage";
 import CharityArea from "./pages/charity/CharityArea";
 import DonationsPage from "./pages/DonationsPage";
 import HistoryPage from "./pages/HistoryPage";
+import NotificationsPage from "./pages/NotificationsPage";
 import ProductsPage from "./pages/ProductsPage";
 import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
@@ -27,8 +30,12 @@ const loadBusiness = () =>
     throw error;
   });
 
+// Everything a shop is told about concerns one of its listings.
+const toDonations = () => ({ to: "/donations", text: "Open donations" });
+
 function OwnerArea() {
   const business = useResource(loadBusiness);
+  const unread = useUnreadCount();
 
   if (business.error) return <ErrorMessage message={business.error} />;
   if (business.data === undefined) return <p className="text-stone-500">Loading…</p>;
@@ -60,6 +67,7 @@ function OwnerArea() {
           <NavLink to="/history" className={navClass}>
             History
           </NavLink>
+          <NotificationsLink unread={unread.count} />
         </nav>
       </div>
       <Routes>
@@ -77,6 +85,16 @@ function OwnerArea() {
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/sales" element={<SalesPage />} />
         <Route path="/history" element={<HistoryPage />} />
+        <Route
+          path="/notifications"
+          element={
+            <NotificationsPage
+              unread={unread.count}
+              onRead={unread.refresh}
+              destination={toDonations}
+            />
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

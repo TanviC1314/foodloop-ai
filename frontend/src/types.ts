@@ -315,3 +315,28 @@ export interface Dashboard {
   };
   weekly_collections: { week_start: string; donations: number }[];
 }
+
+export type NotificationType =
+  | "new_match"
+  | "donation_accepted"
+  | "collection_scheduled"
+  | "collection_reminder"
+  | "claim_withdrawn"
+  | "donation_cancelled";
+
+/** Named so as not to hide the browser's own `Notification`. */
+export interface AppNotification {
+  id: number;
+  type: NotificationType;
+  title: string;
+  body: string;
+  listing_id: number;
+  read: boolean;
+  created_at: string;
+  still_available: boolean | null;
+}
+
+export interface Notifications {
+  unread_count: number;
+  notifications: AppNotification[];
+}

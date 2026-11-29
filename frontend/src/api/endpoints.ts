@@ -16,6 +16,7 @@ import type {
   ListingMatches,
   Movement,
   MovementInput,
+  Notifications,
   Product,
   ProductInput,
   Role,
@@ -115,4 +116,11 @@ export const stockImportApi = {
   },
   imports: () => http.get<ImportSummary[]>("/inventory/imports").then(data),
   report: (id: number) => http.get<ImportReport>(`/inventory/imports/${id}`).then(data),
+};
+
+export const notificationApi = {
+  list: () => http.get<Notifications>("/notifications?limit=50").then(data),
+  unreadCount: () => http.get<{ unread_count: number }>("/notifications/unread-count").then(data),
+  read: (id: number) => http.post(`/notifications/${id}/read`),
+  readAll: (up_to_id: number) => http.post("/notifications/read-all", { up_to_id }),
 };
