@@ -60,6 +60,7 @@ def create_listing(
                 to_status=DonationStatus.AVAILABLE,
                 changed_by=user.id,
                 note="Food safety confirmed",
+                created_at=clock.now(),
             )
         ],
     )
@@ -227,6 +228,7 @@ def record_status(
             to_status=status,
             changed_by=user_id,
             note=note[:255] if note else None,
+            created_at=clock.now(),
         )
     )
     listing.status = status
