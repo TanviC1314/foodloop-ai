@@ -16,7 +16,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [x] Charity profiles and donation listings (`feat: add charity profiles and donation listings`)
 - [x] Charity matching with explanations (`feat: create donation matching service`)
 - [x] Acceptance, scheduling, status history (`feat: add donation workflow`)
-- [ ] Dashboard from database data (`feat: add dashboard`)
+- [x] Dashboard from database data (`feat: add dashboard`)
 
 ## Phase 2: intelligence and optimisation
 

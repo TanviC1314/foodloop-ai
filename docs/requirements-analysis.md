@@ -49,6 +49,8 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Accepted but not collected | Flagged overdue, never auto-expired | Software cannot know if the food left |
 | Who completes a donation | The business | A second party closes the record |
 | Daily capacity | Counted per scheduled collection | That is when the day is known |
+| Acceptance rate | Accepted ÷ (accepted + expired unclaimed) | Open or withdrawn listings are not outcomes |
+| Dashboard totals | Per unit, never summed across units | 3 kg plus 6 loaves is meaningless |
 | Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |
 | Authentication | Email and password with JWT, roles enforced from Phase 1 | Ownership cannot be retrofitted safely; hardening is Phase 3 |
 

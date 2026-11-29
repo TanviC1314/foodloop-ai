@@ -2,9 +2,9 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 in progress.** The core flow works end to end: inventory, sales import,
-> surplus prediction, listing, matching, acceptance and collection. The dashboard and stock
-> CSV import are not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
+> **Status: Phase 1 nearly complete.** The core flow works end to end: inventory, sales
+> import, surplus prediction, listing, matching, acceptance, collection and a dashboard.
+> Stock CSV import is not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
 
 ## The problem
 
@@ -41,7 +41,8 @@ expiry-dated batches and every change is recorded.
 | Donation listings with reserved stock, expiry, cancellation and history | Working |
 | Rule-based charity matching with reasons and a score breakdown ([how](docs/matching.md)) | Working |
 | Accept, schedule, collect and complete, with status history ([how](docs/workflow.md)) | Working |
-| Dashboard and notifications | Planned |
+| Dashboard from database records ([definitions](docs/dashboard.md)) | Working |
+| Notifications | Planned (Phase 2) |
 
 ## Architecture
 
@@ -56,9 +57,9 @@ Details and layer rules: [docs/architecture.md](docs/architecture.md).
 
 ## Tech stack
 
-React 19, TypeScript, Vite, Tailwind CSS, Axios · Python 3.11, FastAPI, Pydantic,
+React 19, TypeScript, Vite, Tailwind CSS, Recharts, Axios · Python 3.11, FastAPI, Pydantic,
 SQLAlchemy 2, Alembic, pandas, NumPy · PostgreSQL 16 · Pytest, Ruff · Docker Compose.
-scikit-learn arrives with the Phase 2 model comparison, Recharts with the dashboard.
+scikit-learn arrives with the Phase 2 model comparison.
 
 ## Database design
 
@@ -264,11 +265,25 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET /claims` | A charity's current and past claims |
 | `POST /claims/{id}/schedule`, `/withdraw`, `/confirm-collection` | The charity's next steps (`id` is the listing) |
 | `POST /donations/{id}/mark-collected`, `/complete` | The shop's confirmations |
+| `GET /dashboard` | All dashboard figures for the shop |
 | `GET /health` | API and database check |
 
 ## Screenshots
 
-To be added with the dashboard.
+Taken from a test installation filled with **synthetic** data. The business, charity and
+figures are made up.
+
+### Dashboard
+
+![Dashboard with headline figures and two charts](docs/screenshots/dashboard.jpg)
+
+### Surplus prediction
+
+![Predicted surplus per batch with the advised action](docs/screenshots/surplus.jpg)
+
+### Donations
+
+![Donation listings at different stages](docs/screenshots/donations.jpg)
 
 ## Demo video
 
@@ -299,6 +314,8 @@ To be added when the Phase 1 workflow is complete.
 - One business per owner account, and one timezone per installation.
 - The business profile can be edited through the API but has no edit screen yet.
 - The web client has no automated tests yet.
+- The dashboard covers all time and 8 weeks; there is no date filter. Charities have no
+  dashboard.
 - FoodLoop does not judge food safety. The business remains responsible for what it donates.
 
 ## Future improvements
