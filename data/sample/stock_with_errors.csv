@@ -1,0 +1,9 @@
+product_name,quantity,received_date,expiry_date,category,unit,unit_price,storage
+Greek yoghurt,12,2026-11-02,2026-11-11,,,,
+Greek yoghurt,12,2026-11-02,2026-11-11,,,,
+Greek yoghurt,36,2026-11-01,2026-11-10,,,,
+Banana bread,5,2026-11-02,2026-11-05,bakery,unit,3.00,
+Sourdough loaf,0,2026-11-02,2026-11-03,,,,
+Chicken sandwich,8,2026-11-02,2026-11-01,,,,
+Chicken sandwich,8,2026-11-02,2026-11-03,,,,ambient
+Butter croissant,10,02/11/2026,2026-11-03,,,,

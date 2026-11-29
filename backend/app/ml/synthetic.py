@@ -7,7 +7,8 @@ pattern, a yearly season, a slowly drifting level, occasional busy days and rand
 Recorded sales are capped by stock, as in a real shop: on a sold-out day the true demand is
 higher than the sales show. The true values are kept so that this effect can be measured.
 
-    python -m app.ml.synthetic --days 180 --out synthetic_sales.csv
+    python -m app.ml.synthetic --days 180 --out synthetic_sales.csv \\
+        --stock-out synthetic_stock.csv
 """
 
 import argparse
@@ -27,13 +28,33 @@ class ProductProfile:
     shelf_life_days: int
     unit_price: float
     season_amplitude: float = 0.1
+    category: str = "bakery"
+    storage: str = "ambient"
 
 
 DEFAULT_PROFILES = (
     ProductProfile("Butter croissant", 24, (0.8, 0.8, 0.9, 1.0, 1.2, 1.6, 1.3), 1, 2.50),
     ProductProfile("Sourdough loaf", 12, (0.7, 0.8, 0.9, 1.0, 1.2, 1.7, 1.1), 2, 4.80),
-    ProductProfile("Chicken sandwich", 18, (1.0, 1.1, 1.1, 1.2, 1.1, 0.6, 0.4), 1, 4.20, 0.15),
-    ProductProfile("Greek yoghurt", 9, (1.1, 1.0, 1.0, 0.9, 1.0, 1.1, 0.9), 10, 1.40, 0.2),
+    ProductProfile(
+        "Chicken sandwich",
+        18,
+        (1.0, 1.1, 1.1, 1.2, 1.1, 0.6, 0.4),
+        1,
+        4.20,
+        0.15,
+        "prepared_meals",
+        "chilled",
+    ),
+    ProductProfile(
+        "Greek yoghurt",
+        9,
+        (1.1, 1.0, 1.0, 0.9, 1.0, 1.1, 0.9),
+        10,
+        1.40,
+        0.2,
+        "dairy",
+        "chilled",
+    ),
 )
 
 BUSY_DAY_CHANCE = 0.03
@@ -44,6 +65,7 @@ SAFETY_STOCK = 1.15
 class StockLot:
     product_name: str
     quantity: int
+    received_date: date
     expiry_date: date
 
 
@@ -54,6 +76,8 @@ class Simulation:
     days: pd.DataFrame
     # Unexpired stock left after the last simulated day.
     closing_stock: list[StockLot]
+    # What the shop would receive on the following morning.
+    next_delivery: list[StockLot]
 
 
 def simulate(
@@ -66,22 +90,19 @@ def simulate(
     rng = np.random.default_rng(seed)
     rows: list[dict] = []
     closing: list[StockLot] = []
+    delivery: list[StockLot] = []
 
     for profile in profiles:
+        shelf = timedelta(days=profile.shelf_life_days - 1)
         lots: list[list] = []  # [expiry_date, quantity], oldest first
         drift = 0.0
         cover_days = min(profile.shelf_life_days, 3) if profile.shelf_life_days > 3 else 1
         for offset in range(days):
             day = start + timedelta(days=offset)
 
-            # The shop orders from its usual weekday pattern; it cannot see drift or noise.
-            usual = sum(
-                profile.base_demand * profile.weekday_factors[(day.weekday() + i) % 7]
-                for i in range(cover_days)
-            )
-            order = max(0, round(usual * SAFETY_STOCK) - sum(q for _, q in lots))
+            order = _order(profile, day, cover_days, sum(q for _, q in lots))
             if order:
-                lots.append([day + timedelta(days=profile.shelf_life_days - 1), order])
+                lots.append([day + shelf, order])
 
             drift = 0.97 * drift + rng.normal(0, 0.03)
             season = 1 + profile.season_amplitude * np.sin(
@@ -118,9 +139,24 @@ def simulate(
                     "unit_price": profile.unit_price,
                 }
             )
-        closing += [StockLot(profile.name, quantity, expiry) for expiry, quantity in lots]
+        closing += [
+            StockLot(profile.name, quantity, expiry - shelf, expiry) for expiry, quantity in lots
+        ]
+        following = start + timedelta(days=days)
+        order = _order(profile, following, cover_days, sum(q for _, q in lots))
+        if order:
+            delivery.append(StockLot(profile.name, order, following, following + shelf))
 
-    return Simulation(pd.DataFrame(rows), closing)
+    return Simulation(pd.DataFrame(rows), closing, delivery)
+
+
+def _order(profile: ProductProfile, day: date, cover_days: int, on_hand: int) -> int:
+    """The shop orders from its usual weekday pattern; it cannot see drift or noise."""
+    usual = sum(
+        profile.base_demand * profile.weekday_factors[(day.weekday() + i) % 7]
+        for i in range(cover_days)
+    )
+    return max(0, round(usual * SAFETY_STOCK) - on_hand)
 
 
 def write_sales_csv(simulation: Simulation, path: Path) -> None:
@@ -130,11 +166,35 @@ def write_sales_csv(simulation: Simulation, path: Path) -> None:
     frame[columns].to_csv(path, index=False, float_format="%.2f", lineterminator="\n")
 
 
+def write_stock_csv(
+    simulation: Simulation,
+    path: Path,
+    profiles: tuple[ProductProfile, ...] = DEFAULT_PROFILES,
+) -> None:
+    """The stock on the shelf the morning after the data ends, in the import format."""
+    by_name = {profile.name: profile for profile in profiles}
+    rows = [
+        {
+            "product_name": lot.product_name,
+            "quantity": lot.quantity,
+            "received_date": lot.received_date,
+            "expiry_date": lot.expiry_date,
+            "category": by_name[lot.product_name].category,
+            "unit": "unit",
+            "unit_price": f"{by_name[lot.product_name].unit_price:.2f}",
+            "storage": by_name[lot.product_name].storage,
+        }
+        for lot in simulation.closing_stock + simulation.next_delivery
+    ]
+    pd.DataFrame(rows).to_csv(path, index=False, lineterminator="\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate SYNTHETIC sales data.")
     parser.add_argument("--days", type=int, default=180, help="days of history (default 180)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=Path("synthetic_sales.csv"))
+    parser.add_argument("--stock-out", type=Path, help="also write today's stock here")
     args = parser.parse_args()
     if not 1 <= args.days <= 3650:
         parser.error("--days must be between 1 and 3650")
@@ -144,9 +204,9 @@ def main() -> None:
     write_sales_csv(simulation, args.out)
 
     print(f"SYNTHETIC data. Wrote {len(simulation.days)} rows, ending yesterday, to {args.out}")
-    print("Stock to enter by hand if you want a matching starting point:")
-    for lot in simulation.closing_stock:
-        print(f"  {lot.product_name}: {lot.quantity}, expires {lot.expiry_date}")
+    if args.stock_out:
+        write_stock_csv(simulation, args.stock_out)
+        print(f"Wrote matching SYNTHETIC stock for today to {args.stock_out}")
 
 
 if __name__ == "__main__":

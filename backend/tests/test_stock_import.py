@@ -1,11 +1,13 @@
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
 from app.core import clock
 
 TODAY = clock.today()
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "sample"
 HEADER = "product_name,quantity,received_date,expiry_date,category,unit,unit_price,storage"
 
 
@@ -153,3 +155,26 @@ def test_unreadable_file_saves_nothing(client, owner):
     assert response.status_code == 422
     assert "Missing column(s)" in response.json()["detail"]
     assert client.get("/api/v1/inventory/imports", headers=owner).json() == []
+
+
+def upload_sample(client, headers, kind: str, name: str) -> dict:
+    url = {"stock": "/api/v1/inventory/imports", "sales": "/api/v1/sales/imports"}[kind]
+    files = {"file": (name, (SAMPLE_DIR / name).read_bytes(), "text/csv")}
+    response = client.post(url, headers=headers, files=files)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def counts(report: dict) -> tuple[int, int, int]:
+    return report["rows_imported"], report["rows_duplicate"], report["rows_rejected"]
+
+
+def test_sample_files_set_up_a_new_shop_as_documented(client, owner):
+    clean = upload_sample(client, owner, "stock", "stock_synthetic.csv")
+    assert counts(clean) == (6, 0, 0)
+    assert len(clean["products_created"]) == 4
+
+    # No product needs adding by hand before the sales files.
+    assert counts(upload_sample(client, owner, "sales", "sales_synthetic.csv")) == (224, 0, 0)
+    assert counts(upload_sample(client, owner, "sales", "sales_with_errors.csv")) == (2, 2, 6)
+    assert counts(upload_sample(client, owner, "stock", "stock_with_errors.csv")) == (1, 2, 5)

@@ -1,0 +1,7 @@
+product_name,quantity,received_date,expiry_date,category,unit,unit_price,storage
+Butter croissant,30,2026-11-01,2026-11-01,bakery,unit,2.50,ambient
+Sourdough loaf,15,2026-10-31,2026-11-01,bakery,unit,4.80,ambient
+Sourdough loaf,18,2026-11-01,2026-11-02,bakery,unit,4.80,ambient
+Chicken sandwich,22,2026-11-01,2026-11-01,prepared_meals,unit,4.20,chilled
+Greek yoghurt,24,2026-10-28,2026-11-06,dairy,unit,1.40,chilled
+Greek yoghurt,36,2026-11-01,2026-11-10,dairy,unit,1.40,chilled

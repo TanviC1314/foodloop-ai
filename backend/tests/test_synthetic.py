@@ -1,10 +1,16 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
 from app.core.errors import BusinessRuleError
-from app.ml.synthetic import DEFAULT_PROFILES, simulate, write_sales_csv
+from app.ml.synthetic import (
+    DEFAULT_PROFILES,
+    simulate,
+    write_sales_csv,
+    write_stock_csv,
+)
 from app.services.sales_csv import parse_sales_csv
+from app.services.stock_csv import parse_stock_csv
 
 START = date(2025, 1, 6)  # a Monday
 
@@ -53,3 +59,17 @@ def test_written_file_is_accepted_by_the_importer(tmp_path):
 
     assert parsed.issues == []
     assert len(parsed.rows) == 14 * len(DEFAULT_PROFILES)
+
+
+def test_written_stock_is_current_and_accepted_by_the_importer(tmp_path):
+    path = tmp_path / "synthetic_stock.csv"
+    simulation = simulate(START, 30)
+    today = START + timedelta(days=30)
+    write_stock_csv(simulation, path)
+
+    parsed = parse_stock_csv(path.read_bytes(), {}, today)
+
+    assert parsed.issues == []
+    assert set(parsed.new_products) == {profile.name.lower() for profile in DEFAULT_PROFILES}
+    assert all(row.expiry_date >= today for row in parsed.rows)
+    assert any(row.received_date == today for row in parsed.rows)
