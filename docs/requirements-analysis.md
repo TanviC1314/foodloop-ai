@@ -51,6 +51,8 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Daily capacity | Counted per scheduled collection | That is when the day is known |
 | Acceptance rate | Accepted ÷ (accepted + expired unclaimed) | Open or withdrawn listings are not outcomes |
 | Dashboard totals | Per unit, never summed across units | 3 kg plus 6 loaves is meaningless |
+| Repeated stock rows | Same product and dates is skipped | A re-upload must not double stock |
+| Products from a stock file | Created only with category, unit, price and storage given | Storage and category affect food safety |
 | Forecast vs. charity matching | Transparent, rule-based matching in Phase 1 | Every score can be explained |
 | Authentication | Email and password with JWT, roles enforced from Phase 1 | Ownership cannot be retrofitted safely; hardening is Phase 3 |
 

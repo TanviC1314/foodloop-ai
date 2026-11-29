@@ -13,6 +13,7 @@ migration exists. **Designed** means the table is planned and may still change.
 | `inventory_batches` | Stock with a quantity and expiry date | Implemented |
 | `inventory_movements` | Append-only stock history | Implemented |
 | `sales_imports` | One row per uploaded CSV with its error report | Implemented |
+| `stock_imports` | The same for stock files, plus the products created | Implemented |
 | `sales` | Daily quantity sold per product | Implemented |
 | `forecast_runs` | One forecast request: date and period | Implemented |
 | `forecasts` | Demand, surplus and error per product in a run | Implemented |
@@ -39,6 +40,7 @@ erDiagram
 
     businesses ||--o{ sales_imports : uploads
     sales_imports ||--o{ sales : creates
+    businesses ||--o{ stock_imports : uploads
     products ||--o{ sales : "sold as"
     businesses ||--o{ forecast_runs : requests
     forecast_runs ||--o{ forecasts : contains

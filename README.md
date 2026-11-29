@@ -2,9 +2,10 @@
 
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
-> **Status: Phase 1 nearly complete.** The core flow works end to end: inventory, sales
-> import, surplus prediction, listing, matching, acceptance, collection and a dashboard.
-> Stock CSV import is not built yet. The [roadmap](docs/roadmap.md) is the source of truth.
+> **Status: Phase 1 (core MVP) features are complete.** The flow works end to end: stock
+> and sales import, surplus prediction, listing, matching, acceptance, collection and a
+> dashboard. It is not ready for real users: see [Limitations](#limitations) and the
+> [roadmap](docs/roadmap.md).
 
 ## The problem
 
@@ -34,7 +35,7 @@ expiry-dated batches and every change is recorded.
 | Waste, corrections and removal with full movement history | Working |
 | Expired and expiring-soon flags (3-day window) | Working |
 | Sales CSV import with row-by-row validation and duplicate handling | Working |
-| Stock CSV import | Planned |
+| Stock CSV import that can create products and never doubles stock | Working |
 | Daily demand forecast per product, chosen by backtest | Working |
 | Surplus per stock batch with donate, discount or remove advice | Working |
 | Charity profiles | Working |
@@ -121,50 +122,30 @@ docker compose up -d --build --wait
 
 Stop it with `docker compose down`. Adding `-v` also deletes the database.
 
-### Try the first feature
+### Try the whole flow
 
-1. Choose **Create a shop account**, then register your business.
-2. Under **Products**, add a product.
-3. Under **Stock**, add a batch that expires in two days. It is flagged for attention.
-4. Choose **Manage** and throw away more than you have: the change is refused.
-5. Record a smaller amount and check **History**.
-
-### Try the sales import
-
-Add the four products listed in [data/sample](data/sample/README.md), then upload
-`sales_synthetic.csv` and `sales_with_errors.csv` under **Sales**. The data is synthetic.
-
-An import saves every valid new row and reports the others by line number. A product and
-day that is already recorded is never overwritten. Imports are history only: they do not
-reduce current stock, which you maintain on the **Stock** screen.
-
-### Try surplus prediction
-
-The sample files above end in October 2026, so a forecast from them is flagged as out of
-date. For current data, generate 180 days of **synthetic** sales ending yesterday (this
-needs the local Python environment described under Local development):
+All sample data is **synthetic**. For stock and sales that are current today, generate them
+first (this needs the local Python environment described under Local development):
 
 ```powershell
-cd backend; .venv\Scripts\python -m app.ml.synthetic --days 180 --out ..\synthetic_sales.csv; cd ..
+cd backend; .venv\Scripts\python -m app.ml.synthetic --days 180 --out ..\synthetic_sales.csv --stock-out ..\synthetic_stock.csv; cd ..
 ```
 
-1. In a new account, add the four products listed in [data/sample](data/sample/README.md).
-2. Import `synthetic_sales.csv` under **Sales**.
-3. Add some stock under **Stock**, for example 90 yoghurts expiring in six days.
-4. Open **Surplus** and run a forecast.
+Without Python, use the fixed files in [data/sample](data/sample/README.md) instead; their
+dates are in the past, so stock shows as expired and the forecast as out of date.
 
-### Try a donation
-
-1. As a shop, open **Surplus** and choose **Offer** on a batch marked *Donate*, or use
-   **Manage → Offer for donation** on the **Stock** screen.
-2. Open **Donations** to see the listing and its history. The quantity has left your stock
-   until you cancel or the collection time passes.
-3. Sign out, create a **charity** account and register an organisation in the same city
+1. **Create an account** as a shop, café or bakery, and register the business.
+2. Under **Stock**, import `synthetic_stock.csv`. The four products are created.
+3. Under **Sales**, import `synthetic_sales.csv`.
+4. Open **Surplus** and run a forecast. To be sure of seeing surplus, first add a large
+   batch under **Stock**, for example 90 yoghurts expiring in six days.
+5. Choose **Offer** on a batch marked *Donate*, or **Manage → Offer for donation** on the
+   **Stock** screen. The quantity leaves your stock until it is collected or released.
+6. Sign out. Create a **charity** account and register an organisation in the same city
    that accepts that food. The listing appears, with the reasons it matched.
-4. Back as the shop, choose **Matches** on the listing to see charities ranked.
-5. As the charity, **Accept** it, then under **My collections** schedule a time and
-   confirm the collection.
-6. As the shop, **Complete** the donation and open its **History**.
+7. **Accept** it, then under **My collections** schedule a time and confirm collection.
+8. Back as the shop: **Complete** the donation, open its **History**, and check the
+   **Dashboard**. **Matches** on any open listing ranks the charities.
 
 ## Local development
 
@@ -250,6 +231,8 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET`, `POST /inventory`; `PUT`, `DELETE /inventory/{batch_id}` | Stock batches |
 | `POST /inventory/{batch_id}/movements` | Record waste or a correction |
 | `GET /inventory/movements` | Movement history |
+| `POST /inventory/imports` | Upload a stock CSV (multipart field `file`) |
+| `GET /inventory/imports`, `GET /inventory/imports/{id}` | Past stock imports and reports |
 | `POST /sales/imports` | Upload a sales CSV (multipart field `file`) |
 | `GET /sales/imports`, `GET /sales/imports/{id}` | Past imports and their reports |
 | `GET /sales` | Recorded daily sales |
@@ -287,7 +270,7 @@ figures are made up.
 
 ## Demo video
 
-To be added when the Phase 1 workflow is complete.
+Not recorded yet.
 
 ## Limitations
 
@@ -306,7 +289,10 @@ To be added when the Phase 1 workflow is complete.
 - Surplus assumes stock figures are up to date at the start of the day and that the oldest
   stock sells first. Run late in the day, it counts today's demand a second time.
 - A forecast is one number per day; no uncertainty range is shown.
-- A wrong import cannot yet be undone or edited, and sales can only arrive by CSV.
+- A wrong import cannot be undone in one step: remove stock batches one by one. Imported
+  sales cannot be edited or removed at all, and sales can only arrive by CSV.
+- A stock file cannot add two batches with the same product, received date and expiry
+  date.
 - Sales files need one row per product per day; transaction-level exports must be
   totalled first. Dates must be `YYYY-MM-DD`.
 - Sign-in has no password reset, refresh tokens or rate limiting, and the web client keeps

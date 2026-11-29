@@ -9,7 +9,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [x] Web client for sign-in and inventory (`feat: add inventory web client`)
 - [x] Docker Compose setup (`chore: add Docker Compose setup`)
 - [x] Sales records and CSV import with a sample file (`feat: implement sales CSV import`)
-- [ ] Stock CSV import, also asked for in the brief (`feat: add stock CSV import`)
+- [x] Stock CSV import, also asked for in the brief (`feat: add stock CSV import`)
 - [x] Labelled synthetic data generator (`feat: add synthetic sales generator`)
 - [x] Baseline demand forecast with time-based evaluation (`feat: add demand forecast baseline`)
 - [x] Batch-level surplus and expiry risk (`feat: add surplus prediction`)
