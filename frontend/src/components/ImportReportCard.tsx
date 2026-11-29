@@ -9,6 +9,9 @@ export default function ImportReportCard({ report }: { report: ImportReport }) {
         {report.rows_imported} of {report.rows_total} rows saved · {report.rows_duplicate}{" "}
         duplicates skipped · {report.rows_rejected} rejected
       </p>
+      {!!report.products_created?.length && (
+        <p className="mt-1 text-sm">New products: {report.products_created.join(", ")}</p>
+      )}
       {report.ignored_columns.length > 0 && (
         <p className="mt-1 text-sm text-amber-900">
           Ignored columns: {report.ignored_columns.join(", ")}

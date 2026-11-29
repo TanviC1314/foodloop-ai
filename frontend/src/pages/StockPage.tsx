@@ -1,8 +1,9 @@
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
-import { inventoryApi, productApi } from "../api/endpoints";
+import { inventoryApi, productApi, stockImportApi } from "../api/endpoints";
 import AddStockForm from "../components/AddStockForm";
 import BatchEditor from "../components/BatchEditor";
+import CsvImport from "../components/CsvImport";
 import { Button, Card, ErrorMessage, Table } from "../components/ui";
 import { formatUnit } from "../format";
 import { useResource } from "../hooks";
@@ -30,6 +31,9 @@ export default function StockPage() {
     void batches.reload();
   };
 
+  // An import can create products as well as batches.
+  const afterImport = () => Promise.all([batches.reload(), products.reload()]);
+
   const atRisk = batches.data?.filter((b) => b.expiry_status !== "fresh").length ?? 0;
 
   return (
@@ -41,11 +45,13 @@ export default function StockPage() {
             <Link to="/products" className="text-emerald-800 underline">
               Add a product
             </Link>{" "}
-            before recording stock.
+            before recording stock, or import a stock file below.
           </p>
         </Card>
       )}
-      {!!products.data?.length && <AddStockForm products={products.data} onAdded={refresh} />}
+      {!!products.data?.length && (
+        <AddStockForm key={products.data.length} products={products.data} onAdded={refresh} />
+      )}
 
       <Card title="Stock on the shelf">
         {batches.data && atRisk > 0 && (
@@ -91,6 +97,14 @@ export default function StockPage() {
           </Table>
         )}
       </Card>
+
+      <CsvImport title="Import stock" api={stockImportApi} onImported={afterImport}>
+        Adds new stock from a CSV file with the columns <code>product_name</code>,{" "}
+        <code>quantity</code>, <code>received_date</code> and <code>expiry_date</code> (YYYY-MM-DD).
+        For products you do not have yet, also give <code>category</code>, <code>unit</code>,{" "}
+        <code>unit_price</code> and <code>storage</code>. A batch already recorded is not added
+        again.
+      </CsvImport>
     </div>
   );
 }

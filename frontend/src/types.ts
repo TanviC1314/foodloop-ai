@@ -104,6 +104,8 @@ export interface ImportReport extends ImportSummary {
   ignored_columns: string[];
   issues: { row: number; kind: "error" | "duplicate"; message: string }[];
   issues_truncated: boolean;
+  /** Stock imports only. */
+  products_created?: string[];
 }
 
 export interface Sale {

@@ -106,3 +106,13 @@ export const claimApi = {
 export const dashboardApi = {
   get: () => http.get<Dashboard>("/dashboard").then(data),
 };
+
+export const stockImportApi = {
+  upload: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return http.post<ImportReport>("/inventory/imports", form, { timeout: 60_000 }).then(data);
+  },
+  imports: () => http.get<ImportSummary[]>("/inventory/imports").then(data),
+  report: (id: number) => http.get<ImportReport>(`/inventory/imports/${id}`).then(data),
+};
