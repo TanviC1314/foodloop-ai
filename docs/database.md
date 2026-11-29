@@ -24,7 +24,7 @@ migration exists. **Designed** means the table is planned and may still change.
 | `donation_requests` | A charity's claim on a listing (matches are computed, not stored) | Implemented |
 | `collection_schedules` | Agreed pickup time | Implemented |
 | `donation_status_history` | Every status change: who, when, why | Implemented |
-| `notifications` | In-app messages per user | Designed |
+| `notifications` | In-app messages per user | Implemented |
 | `audit_logs` | Administrative actions | Designed |
 
 ## ER diagram
@@ -56,6 +56,7 @@ erDiagram
     donation_requests ||--o| collection_schedules : books
     donation_listings ||--o{ donation_status_history : logs
     users ||--o{ notifications : receives
+    donation_listings ||--o{ notifications : concerns
     users ||--o{ audit_logs : performs
 
     users {
@@ -184,6 +185,17 @@ erDiagram
         int request_id FK, UK
         datetime scheduled_at
         string collector_name
+        datetime reminder_sent_at
+    }
+    notifications {
+        int id PK
+        int user_id FK
+        int listing_id FK
+        enum type
+        string title
+        string body
+        datetime read_at
+        datetime created_at
     }
     donation_status_history {
         int id PK
@@ -210,3 +222,5 @@ Tables without a column block above are specified when their migration is writte
   the batch row locked, so the same food cannot be promised twice.
 - A listing's quantity is positive and its pickup window ends after it starts.
 - A partial unique index allows at most one active claim per listing.
+- A collection reminder is recorded on the schedule, locked while sending, so it is sent
+  once per booked time.

@@ -43,7 +43,8 @@ expiry-dated batches and every change is recorded.
 | Rule-based charity matching with reasons and a score breakdown ([how](docs/matching.md)) | Working |
 | Accept, schedule, collect and complete, with status history ([how](docs/workflow.md)) | Working |
 | Dashboard from database records ([definitions](docs/dashboard.md)) | Working |
-| Notifications | Planned (Phase 2) |
+| In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
+| Email notifications | Planned |
 
 ## Architecture
 
@@ -249,6 +250,8 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /claims/{id}/schedule`, `/withdraw`, `/confirm-collection` | The charity's next steps (`id` is the listing) |
 | `POST /donations/{id}/mark-collected`, `/complete` | The shop's confirmations |
 | `GET /dashboard` | All dashboard figures for the shop |
+| `GET /notifications`, `GET /notifications/unread-count` | The user's own messages |
+| `POST /notifications/{id}/read`, `/notifications/read-all` | Mark as read |
 | `GET /health` | API and database check |
 
 ## Screenshots
@@ -268,13 +271,18 @@ figures are made up.
 
 ![Donation listings at different stages](docs/screenshots/donations.jpg)
 
+### Notifications
+
+![A charity's notifications, including a reminder and a cancellation](docs/screenshots/notifications.jpg)
+
 ## Demo video
 
 Not recorded yet.
 
 ## Limitations
 
-- There are no notifications: each side has to open the app or press Refresh.
+- Notifications appear only inside the application. Nothing is emailed or pushed, so a
+  charity that does not open it can still miss same-day food.
 - Matching compares city names, not distances ([details](docs/matching.md)).
 - **Charities are not verified.** Anyone can register as one and see which businesses
   have surplus food and in which city. Do not run this for real users yet.
@@ -307,4 +315,4 @@ Not recorded yet.
 ## Future improvements
 
 See [docs/roadmap.md](docs/roadmap.md): better forecasting, distance-aware matching,
-notifications, CI, monitoring, deployment and a pilot with a real shop or charity.
+email notifications, CI, monitoring, deployment and a pilot with a real shop or charity.

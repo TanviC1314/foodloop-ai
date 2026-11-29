@@ -20,8 +20,14 @@ Boxes are ticked only when the work is implemented and tested.
 
 ## Phase 2: intelligence and optimisation
 
-Gradient-boosted model compared against the baseline, distance-aware matching, collection
-time suggestions, in-app notifications, donation analytics, admin views.
+- [x] In-app notifications and collection reminders (`feat: add in-app notifications`)
+- [ ] Better forecasting models, compared and evaluated against the baselines
+- [ ] More advanced donation matching
+- [ ] Geolocation and distance calculations
+- [ ] Collection time recommendations
+- [ ] Donation analytics
+- [ ] Improved validation and error handling
+- [ ] Admin views, asked for in the brief and not yet built
 
 ## Phase 3: production readiness
 
