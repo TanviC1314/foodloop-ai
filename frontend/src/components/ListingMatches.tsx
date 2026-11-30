@@ -7,6 +7,7 @@ import { ErrorMessage } from "./ui";
 
 const shopWording: Record<Blocker, string> = {
   city: "in another city",
+  distance: "too far away",
   category: "do not accept this kind of food",
   storage: "cannot store it",
   hours: "cannot collect within your pickup window",
@@ -30,7 +31,9 @@ export default function ListingMatches({ listingId }: { listingId: number }) {
       {data.matches.map((match, index) => (
         <div key={match.charity_id}>
           <p className="font-medium">
-            {index + 1}. {match.charity_name}, {match.city} · score {match.score} of 100
+            {index + 1}. {match.charity_name}, {match.city}
+            {match.distance_km != null && ` · ${match.distance_km.toFixed(1)} km`} · score{" "}
+            {match.score} of 100
           </p>
           <p className="text-stone-600">{match.reasons.join(" · ")}</p>
           <p className="text-stone-600">

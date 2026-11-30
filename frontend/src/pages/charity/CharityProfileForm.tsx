@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { charityApi } from "../../api/endpoints";
+import LocationField from "../../components/LocationField";
 import { Button, Card, ErrorMessage, Input } from "../../components/ui";
 import { label } from "../../format";
 import { useAction } from "../../hooks";
@@ -15,13 +16,12 @@ const EMPTY: CharityInput = {
   collect_from: "09:00",
   collect_until: "17:00",
   max_collections_per_day: 3,
+  max_travel_km: 10,
 };
 
-function toInput({ id: _, latitude, longitude, ...fields }: Charity): CharityInput {
+function toInput({ id: _, ...fields }: Charity): CharityInput {
   return {
     ...fields,
-    latitude,
-    longitude,
     // The API returns "09:00:00"; time inputs want hours and minutes.
     collect_from: fields.collect_from.slice(0, 5),
     collect_until: fields.collect_until.slice(0, 5),
@@ -41,7 +41,7 @@ export default function CharityProfileForm({
   const [saved, setSaved] = useState(false);
 
   const update = (changes: Partial<CharityInput>) => {
-    setForm({ ...form, ...changes });
+    setForm((current) => ({ ...current, ...changes }));
     setSaved(false);
   };
 
@@ -87,6 +87,23 @@ export default function CharityProfileForm({
             onChange={(e) => update({ city: e.target.value })}
           />
         </div>
+
+        <div className="grid gap-3 sm:grid-cols-[1fr_14rem] sm:items-start">
+          <LocationField value={form} onChange={update} />
+          <Input
+            label="Furthest you can travel (km)"
+            type="number"
+            min={1}
+            max={200}
+            required
+            value={form.max_travel_km}
+            onChange={(e) => update({ max_travel_km: Number(e.target.value) })}
+          />
+        </div>
+        <p className="text-xs text-stone-500">
+          The travel limit is a straight line, and applies only when the shop has saved a location
+          too. Otherwise you must be in the same city.
+        </p>
 
         <fieldset>
           <legend className="text-sm font-medium text-stone-700">Food you can accept</legend>

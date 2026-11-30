@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { donationApi } from "../../api/endpoints";
+import LocationHint from "../../components/LocationHint";
 import { Button, Card, ErrorMessage } from "../../components/ui";
 import { formatDateTime, formatUnit, label } from "../../format";
 import { useAction, useResource } from "../../hooks";
@@ -7,12 +8,13 @@ import type { AvailableDonation, Blocker } from "../../types";
 
 const charityWording: Record<Blocker, string> = {
   city: "in another city",
+  distance: "further than you travel",
   category: "a kind of food you do not accept",
   storage: "needing storage you do not have",
   hours: "outside your collection hours",
 };
 
-export default function AvailableDonationsPage() {
+export default function AvailableDonationsPage({ located }: { located: boolean }) {
   const { data, error, reload } = useResource(donationApi.available);
   const excluded = Object.entries(data?.not_matched ?? {}) as [Blocker, number][];
   const action = useAction();
@@ -43,6 +45,7 @@ export default function AvailableDonationsPage() {
           Refresh
         </Button>
       </div>
+      {!located && <LocationHint />}
       <ErrorMessage message={action.error || error} />
       {data?.listings.length === 0 && (
         <p className="text-sm text-stone-500">Nothing that fits your profile right now.</p>
@@ -52,6 +55,8 @@ export default function AvailableDonationsPage() {
           <p className="text-sm font-medium">
             {formatUnit(donation.quantity, donation.unit)} from {donation.business_name},{" "}
             {donation.city}
+            {donation.match.distance_km != null &&
+              ` · ${donation.match.distance_km.toFixed(1)} km away`}
           </p>
           <p className="text-sm text-stone-600">
             {label(donation.category)} · {label(donation.storage)} · expires {donation.expiry_date}

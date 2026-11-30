@@ -50,7 +50,10 @@ export default function CharityArea() {
         </nav>
       </div>
       <Routes>
-        <Route path="/" element={<AvailableDonationsPage />} />
+        <Route
+          path="/"
+          element={<AvailableDonationsPage located={charity.data.latitude != null} />}
+        />
         <Route path="/collections" element={<ClaimsPage />} />
         <Route
           path="/notifications"

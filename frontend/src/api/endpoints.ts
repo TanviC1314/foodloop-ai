@@ -39,6 +39,7 @@ export const authApi = {
 export const businessApi = {
   mine: () => http.get<Business>("/businesses/me").then(data),
   create: (body: BusinessInput) => http.post<Business>("/businesses", body).then(data),
+  update: (body: BusinessInput) => http.put<Business>("/businesses/me", body).then(data),
 };
 
 export const productApi = {

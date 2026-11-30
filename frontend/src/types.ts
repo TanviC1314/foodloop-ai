@@ -21,6 +21,8 @@ export interface BusinessInput {
   business_type: (typeof BUSINESS_TYPES)[number];
   address: string;
   city: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface Business extends BusinessInput {
@@ -167,6 +169,7 @@ export interface CharityInput {
   collect_from: string;
   collect_until: string;
   max_collections_per_day: number;
+  max_travel_km: number;
 }
 
 export interface Charity extends CharityInput {
@@ -238,12 +241,13 @@ export interface Claim extends DonatedFood {
   closing_note: string | null;
 }
 
-export type Blocker = "city" | "category" | "storage" | "hours";
+export type Blocker = "city" | "distance" | "category" | "storage" | "hours";
 
 export interface MatchInfo {
   reasons: string[];
   first_collection_from: string;
   first_collection_until: string;
+  distance_km: number | null;
 }
 
 export interface AvailableDonation extends DonatedFood {
