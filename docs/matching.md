@@ -9,7 +9,7 @@ A charity that fails any of these is not a match. Each failure is reported.
 
 | Requirement | Rule |
 |---|---|
-| City | Same city as the shop, ignoring case and spacing |
+| Nearness | See below: distance where both have saved a location, otherwise the same city |
 | Food category | The charity accepts the product's category |
 | Storage | Chilled food needs refrigeration; frozen food needs a freezer |
 | Collection hours | At least 15 minutes of the remaining pickup window fall inside the charity's daily hours |
@@ -17,31 +17,66 @@ A charity that fails any of these is not a match. Each failure is reported.
 Collection hours are local times in the installation's timezone. Only the next 14 days of
 a longer pickup window are considered.
 
+## Distance
+
+Shops and charities may save a location (latitude and longitude). Each charity sets the
+furthest it will travel, from 1 to 200 km, 10 km unless changed.
+
+- **Both locations saved:** the straight-line (great-circle) distance must be within the
+  charity's limit. City names are ignored, so a neighbouring town can match, and the far
+  side of a large city can be ruled out.
+- **Either one missing:** they must be in the same city, ignoring case and spacing.
+
+A straight line is shorter than any road journey, sometimes much shorter across a river or
+estuary. Set the limit with that in mind.
+
+### Where locations come from
+
+A person types them, copies them from a map, or presses **Use my current location**. No
+address is sent to a geocoding service, so nothing leaves the installation. The cost is
+that nobody checks a location against its address, and a desktop browser can be wrong by
+kilometres. The screen says how accurate a device reading claims to be.
+
+Browsers only report a location over HTTPS or on `localhost`.
+
+### What others see
+
+Coordinates are never returned to the other side. They see the distance, to the nearest
+0.1 km. A charity that kept changing its own location could use those distances to estimate
+where a shop is, which matters while charities are unverified.
+
 ## Score
 
 Eligible charities are ranked out of 100.
 
 | Part | Points | Meaning |
 |---|---:|---|
-| Collection hours | 60 | Share of the pickup window the charity could collect in |
-| How soon | 25 | Less waiting before the first possible collection scores more |
-| Capacity | 15 | Collections a day the charity can make, full marks at 10 |
+| Collection hours | 45 | Share of the pickup window the charity could collect in |
+| Distance | 25 | Full marks next door, falling evenly to none at 20 km. 12 if unknown |
+| How soon | 20 | Less waiting before the first possible collection scores more |
+| Capacity | 10 | Collections a day the charity can make, full marks at 10 |
+
+The distance scale is the same for everyone, whatever their travel limit. An unknown
+distance earns a middle value, so a charity without a location can rank above one that is
+known to be far off.
 
 Ties are listed alphabetically. The weights are judgement calls, not measurements: they
 favour getting food collected before it spoils, and should be revisited after a pilot.
 
 ## Where it is used
 
-- A shop sees the ranked charities for each open listing, with reasons, the score parts and
-  counts of why others did not match.
+- A shop sees the ranked charities for each open listing, with distances, reasons, the
+  score parts and counts of why others did not match.
 - A charity sees only the open listings it is eligible for, and how many were left out.
+- The same rules decide who is [told](notifications.md) of a new listing and who can
+  accept it.
 
-Matches are computed when requested, so profile changes take effect immediately.
+Matches are computed when requested, so profile changes take effect immediately. A
+donation already accepted is not affected: nearness is settled on accepting.
 
 ## Not covered yet
 
-- **Distance.** Neighbouring towns do not match, and a large city is treated as one place.
-  Coordinates can be stored through the API but are not used until Phase 2.
+- **Travel time and roads.** Only straight-line distance.
 - **Quantity.** Charities do not state how much they can carry.
 - **Daily capacity** affects the score here. The limit itself is enforced when a
   collection is [scheduled](workflow.md).

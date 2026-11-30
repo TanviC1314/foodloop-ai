@@ -44,7 +44,9 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Latest pickup time | End of the expiry date | Food must not be collected after it expires |
 | Editing listed food | Storage, category, donatable flag and expiry are locked | A charity may rely on them |
 | Shop address | Not shown to charities before acceptance | Share only what is needed to decide |
-| Location in Phase 1 | Same city, no distance | No coordinates are collected yet |
+| Location | Straight-line distance if both sides saved one, otherwise same city | Existing accounts keep working |
+| Source of coordinates | Typed, or read from the device; no geocoding service | No address leaves the installation |
+| Travel limit | Set by each charity, 10 km unless changed | Only the charity knows how far it can go |
 | What charities see | Only listings they can take | Prevents food going where it cannot be stored |
 | Accepted but not collected | Flagged overdue, never auto-expired | Software cannot know if the food left |
 | Who completes a donation | The business | A second party closes the record |

@@ -41,6 +41,7 @@ expiry-dated batches and every change is recorded.
 | Charity profiles | Working |
 | Donation listings with reserved stock, expiry, cancellation and history | Working |
 | Rule-based charity matching with reasons and a score breakdown ([how](docs/matching.md)) | Working |
+| Optional saved locations, straight-line distance and a travel limit per charity | Working |
 | Accept, schedule, collect and complete, with status history ([how](docs/workflow.md)) | Working |
 | Dashboard from database records ([definitions](docs/dashboard.md)) | Working |
 | In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
@@ -147,6 +148,9 @@ dates are in the past, so stock shows as expired and the forecast as out of date
 7. **Accept** it, then under **My collections** schedule a time and confirm collection.
 8. Back as the shop: **Complete** the donation, open its **History**, and check the
    **Dashboard**. **Matches** on any open listing ranks the charities.
+
+To match by distance instead of city, save a location under **Profile** for both the
+shop and the charity.
 
 ## Local development
 
@@ -283,7 +287,9 @@ Not recorded yet.
 
 - Notifications appear only inside the application. Nothing is emailed or pushed, so a
   charity that does not open it can still miss same-day food.
-- Matching compares city names, not distances ([details](docs/matching.md)).
+- Distance is a straight line, not travel time, and saved locations are not checked
+  against addresses. Without a location on both sides, matching falls back to city names
+  ([details](docs/matching.md)).
 - **Charities are not verified.** Anyone can register as one and see which businesses
   have surplus food and in which city. Do not run this for real users yet.
 - A lapsed listing is closed when the application is next used, not at that exact
@@ -306,7 +312,6 @@ Not recorded yet.
 - Sign-in has no password reset, refresh tokens or rate limiting, and the web client keeps
   the token in `localStorage`. Do not expose this to the public internet yet.
 - One business per owner account, and one timezone per installation.
-- The business profile can be edited through the API but has no edit screen yet.
 - The web client has no automated tests yet.
 - The dashboard covers all time and 8 weeks; there is no date filter. Charities have no
   dashboard.
@@ -314,5 +319,5 @@ Not recorded yet.
 
 ## Future improvements
 
-See [docs/roadmap.md](docs/roadmap.md): better forecasting, distance-aware matching,
+See [docs/roadmap.md](docs/roadmap.md): better forecasting, richer matching,
 email notifications, CI, monitoring, deployment and a pilot with a real shop or charity.

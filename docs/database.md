@@ -165,6 +165,9 @@ erDiagram
         int user_id FK, UK
         string name
         string city
+        float latitude
+        float longitude
+        int max_travel_km
         bool has_refrigeration
         bool has_freezer
         time collect_from

@@ -23,7 +23,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [x] In-app notifications and collection reminders (`feat: add in-app notifications`)
 - [ ] Better forecasting models, compared and evaluated against the baselines
 - [ ] More advanced donation matching
-- [ ] Geolocation and distance calculations
+- [x] Geolocation and distance calculations (`feat: match charities by distance`)
 - [ ] Collection time recommendations
 - [ ] Donation analytics
 - [ ] Improved validation and error handling
