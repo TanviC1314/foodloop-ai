@@ -4,21 +4,20 @@ from typing import Self
 from pydantic import Field, model_validator
 
 from app.models.inventory import ProductCategory
-from app.schemas.common import LongText, RequestModel, ResponseModel, ShortText
+from app.schemas.common import LocatedRequest, LongText, ResponseModel, ShortText
 
 
-class CharityRequest(RequestModel):
+class CharityRequest(LocatedRequest):
     name: ShortText
     address: LongText
     city: ShortText
-    latitude: float | None = Field(default=None, ge=-90, le=90)
-    longitude: float | None = Field(default=None, ge=-180, le=180)
     accepted_categories: list[ProductCategory] = Field(min_length=1)
     has_refrigeration: bool = False
     has_freezer: bool = False
     collect_from: time
     collect_until: time
     max_collections_per_day: int = Field(ge=1, le=100)
+    max_travel_km: int = Field(default=10, ge=1, le=200)
 
     @model_validator(mode="after")
     def check_window(self) -> Self:
@@ -42,3 +41,4 @@ class CharityResponse(ResponseModel):
     collect_from: time
     collect_until: time
     max_collections_per_day: int
+    max_travel_km: int

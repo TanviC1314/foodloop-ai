@@ -5,7 +5,15 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.models.inventory import ProductCategory, StorageRequirement
-from app.services.matching import Blocker, Offer, Partner, assess, collection_slots
+from app.services.matching import (
+    Blocker,
+    Offer,
+    Partner,
+    Point,
+    assess,
+    collection_slots,
+    distance_km,
+)
 
 LONDON = ZoneInfo("Europe/London")
 
@@ -42,11 +50,12 @@ def test_a_suitable_partner_is_scored_with_its_parts_and_reasons():
     assert result.eligible
     # Open 12:00-17:00 of an 8 hour window, starting at once, half of full capacity.
     assert [(p.label, p.points) for p in result.score_parts] == [
-        ("Collection hours", 38),
-        ("How soon", 25),
-        ("Capacity", 8),
+        ("Collection hours", 28),
+        ("Distance unknown", 12),
+        ("How soon", 20),
+        ("Capacity", 5),
     ]
-    assert result.score == 71
+    assert result.score == 65
     assert (result.first_slot.start, result.first_slot.end) == (at(12), at(17))
     assert result.reasons == (
         "Accepts bakery food",
@@ -105,7 +114,7 @@ def test_a_later_collector_scores_lower_than_one_who_can_come_now():
 
 def test_capacity_points_stop_growing_at_the_ceiling():
     big = match(partner=replace(PARTNER, max_collections_per_day=100))
-    assert big.score_parts[-1].points == 15
+    assert big.score_parts[-1].points == 10
 
 
 def test_a_window_over_several_days_uses_each_days_hours():
@@ -132,4 +141,61 @@ def test_a_very_long_window_is_only_considered_two_weeks_ahead():
     result = match(replace(OFFER, pickup_until=datetime(2028, 1, 1, tzinfo=UTC)))
 
     assert result.eligible
-    assert result.score_parts[0].points == 20  # 8 of every 24 hours
+    assert result.score_parts[0].points == 15  # 8 of every 24 hours
+
+
+# Central Leeds, and points due north of it: one degree of latitude is about 111.2 km.
+SHOP = Point(53.8000, -1.5500)
+
+
+def north(km: float) -> Point:
+    return Point(SHOP.latitude + km / 111.195, SHOP.longitude)
+
+
+def located(km: float, **partner_changes):
+    partner = replace(PARTNER, location=north(km), **partner_changes)
+    return match(replace(OFFER, location=SHOP), partner)
+
+
+def test_distance_agrees_with_a_known_journey():
+    london, paris = Point(51.5074, -0.1278), Point(48.8566, 2.3522)
+
+    assert distance_km(london, paris) == pytest.approx(344, abs=1)
+    assert distance_km(london, london) == 0
+
+
+def test_distance_is_short_across_the_date_line():
+    assert distance_km(Point(0, 179.95), Point(0, -179.95)) == pytest.approx(11.1, abs=0.1)
+
+
+def test_a_near_neighbour_in_another_town_now_matches():
+    result = located(3, city="Pudsey")
+
+    assert result.eligible
+    assert result.distance_km == pytest.approx(3, abs=0.01)
+    assert "3.0 km apart in a straight line, within the 10 km travel limit" in result.reasons
+    assert not any(reason.startswith("Based in") for reason in result.reasons)
+
+
+def test_the_same_city_name_does_not_excuse_being_too_far():
+    assert located(10.5).blockers == (Blocker.DISTANCE,)
+    assert located(9.9).eligible
+    assert located(10.5, max_travel_km=11).eligible
+
+
+def test_nearer_scores_higher_and_far_earns_nothing():
+    points = [located(km, max_travel_km=50).score_parts[1].points for km in (0, 4, 12, 20, 40)]
+
+    assert points == [25, 20, 10, 0, 0]
+
+
+@pytest.mark.parametrize("missing", ["shop", "charity"])
+def test_without_both_locations_the_city_rule_applies(missing):
+    offer = replace(OFFER, location=None if missing == "shop" else SHOP)
+    far = replace(PARTNER, location=None if missing == "charity" else north(500))
+
+    result = match(offer, far)
+    assert result.eligible
+    assert result.distance_km is None
+    assert result.score_parts[1].label == "Distance unknown"
+    assert match(offer, replace(far, city="York")).blockers == (Blocker.CITY,)

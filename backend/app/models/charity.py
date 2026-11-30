@@ -14,6 +14,7 @@ class Charity(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("collect_until > collect_from", name="collection_window_ordered"),
         CheckConstraint("max_collections_per_day > 0", name="capacity_positive"),
+        CheckConstraint("max_travel_km > 0", name="travel_positive"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -23,6 +24,8 @@ class Charity(TimestampMixin, Base):
     city: Mapped[str] = mapped_column(String(120), index=True)
     latitude: Mapped[float | None]
     longitude: Mapped[float | None]
+    # How far, in a straight line, it will travel when both locations are known.
+    max_travel_km: Mapped[int] = mapped_column(default=10, server_default="10")
     has_refrigeration: Mapped[bool]
     has_freezer: Mapped[bool]
     # Local times of day between which the partner can collect.

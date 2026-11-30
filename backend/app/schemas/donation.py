@@ -103,6 +103,7 @@ class MatchResponse(ResponseModel):
     reasons: list[str]
     first_collection_from: datetime
     first_collection_until: datetime
+    distance_km: float | None  # straight line; None unless both locations are saved
 
 
 class UnmatchedResponse(ResponseModel):

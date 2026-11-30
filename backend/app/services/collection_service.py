@@ -42,6 +42,7 @@ _BOOKED = (
 )
 _MISMATCH = {
     Blocker.CITY: "it is in another city",
+    Blocker.DISTANCE: "it is further than you can travel",
     Blocker.CATEGORY: "you do not accept this kind of food",
     Blocker.STORAGE: "you cannot store it",
     Blocker.HOURS: "its pickup window is outside your collection hours",
@@ -82,9 +83,11 @@ def schedule(
 ) -> DonationRequest:
     """Set or change the collection time."""
     listing, claim = _held_claim(db, charity, listing_id)
-    # The profile may have changed since accepting. Hours are checked precisely below.
-    blockers = [b for b in pairing.assess_pair(listing, charity).blockers]
-    blockers = [b for b in blockers if b != Blocker.HOURS]
+    # The profile may have changed since accepting, so what the charity can handle is
+    # checked again. Where it is was settled on accepting: a location added or corrected
+    # since then must not strand a donation it holds. Hours are checked precisely below.
+    handling = (Blocker.CATEGORY, Blocker.STORAGE)
+    blockers = [b for b in pairing.assess_pair(listing, charity).blockers if b in handling]
     if blockers:
         raise _does_not_fit(blockers)
 

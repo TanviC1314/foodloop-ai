@@ -99,6 +99,7 @@ def _why(match: Match) -> dict:
         "reasons": list(match.reasons),
         "first_collection_from": match.first_slot.start,
         "first_collection_until": match.first_slot.end,
+        "distance_km": None if match.distance_km is None else round(match.distance_km, 1),
     }
 
 
