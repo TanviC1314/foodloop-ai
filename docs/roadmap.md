@@ -21,7 +21,8 @@ Boxes are ticked only when the work is implemented and tested.
 ## Phase 2: intelligence and optimisation
 
 - [x] In-app notifications and collection reminders (`feat: add in-app notifications`)
-- [ ] Better forecasting models, compared and evaluated against the baselines
+- [x] Better forecasting models, compared and evaluated against the baselines (`feat: compare more forecasting models`)
+- [ ] Correct forecasts for days when stock sold out
 - [ ] More advanced donation matching
 - [x] Geolocation and distance calculations (`feat: match charities by distance`)
 - [ ] Collection time recommendations

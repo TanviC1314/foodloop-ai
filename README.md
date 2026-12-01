@@ -42,6 +42,7 @@ expiry-dated batches and every change is recorded.
 | Stock CSV import that can create products and never doubles stock | Working |
 | Daily demand forecast per product, chosen by backtest | Working |
 | Surplus per stock batch with donate, discount or remove advice | Working |
+| Six forecasting methods compared per product, with every method's error shown ([evaluation](docs/model-evaluation.md)) | Working |
 | Charity profiles | Working |
 | Donation listings with reserved stock, expiry, cancellation and history | Working |
 | Rule-based charity matching with reasons and a score breakdown ([how](docs/matching.md)) | Working |
@@ -77,8 +78,11 @@ ER diagram and table-by-table status: [docs/database.md](docs/database.md).
 
 1. **Cleaning:** one total per product per day; invalid rows are rejected at import. A day
    with no record is treated as unknown, not as zero. Today is ignored until it is over.
-2. **Forecast:** three baselines (same-weekday average, 28-day average, last week's value).
-   For each product the one with the lowest error on its own recent history is used.
+2. **Forecast:** six simple, explainable methods (same-weekday average, recent level times
+   weekday pattern, a weekday average that favours recent weeks, a blend of those three,
+   the 28-day average and last week's value). Each is tested on the product's own recent
+   days, predicting a week at a time from earlier days only, and the one with the lowest
+   error is used. The application shows all of them for each product.
 3. **Surplus:** expected demand is used up against stock, earliest expiry first. What
    remains when a batch expires is its predicted surplus, rounded down.
 4. **Advice:** remove expired stock; offer for donation within 2 days of expiry; otherwise
@@ -91,18 +95,28 @@ has no dependency on the API or database.
 
 ### Model evaluation (synthetic data only)
 
-Mean absolute error in units per day on 28 unseen days, averaged over four products and
-five simulated years:
+Mean absolute error in units per day on the last 12 weeks of each series, which the choice
+never saw, averaged over four products and ten simulated years (40 series):
 
 | Model | MAE | RMSE |
 |---|---:|---:|
-| Same-weekday average | 3.31 | 4.11 |
-| Last week's value | 4.08 | 5.26 |
-| 28-day average | 4.63 | 5.68 |
+| Recent level times weekday pattern | 3.18 | 3.96 |
+| Blend of three weekday methods | 3.20 | 3.98 |
+| Gradient boosting (comparison only, not in the application) | 3.23 | 4.02 |
+| Weighted weekday average | 3.24 | 4.06 |
+| Same-weekday average | 3.26 | 4.06 |
+| Last week's value | 4.00 | 5.24 |
+| 28-day average | 4.53 | 5.58 |
+
+Choosing the best of the six per product scores 3.19, against 3.31 when only the original
+three were available: about 4% lower, better in 60% of series. That is a **small**
+improvement on data the same project simulated; nearly all of the gain over a plain average
+comes from using the weekday at all. Gradient boosting did not beat the simpler methods and
+was left out of the application.
 
 These numbers say nothing about accuracy for a real shop. Sell-out days also pull forecasts
-below true demand. Method, per-product results and limitations:
-[docs/model-evaluation.md](docs/model-evaluation.md).
+below true demand, and no method here corrects for that. Method, per-product results and
+limitations: [docs/model-evaluation.md](docs/model-evaluation.md).
 
 ## Setup
 
@@ -309,6 +323,10 @@ figures are made up.
 
 ![A charity's notifications, including a reminder and a cancellation](docs/screenshots/notifications.jpg)
 
+### Forecast methods compared
+
+![Each method's error for one product, with the one in use marked](docs/screenshots/forecast-models.jpg)
+
 ## Demo video
 
 Not recorded yet.
@@ -329,7 +347,8 @@ Not recorded yet.
 - A whole listing is accepted by one charity; it cannot be split.
 - Collection is confirmed by either side alone, with no code or signature.
 - On a phone, wide tables have to be scrolled sideways.
-- Forecasts are simple baselines that ignore holidays, weather, promotions and price.
+- Forecasts use only each product's own sales, by weekday and recent level. They ignore
+  holidays, weather, promotions and price, and sell-out days make them too low.
 - Sell-outs hide demand and are not corrected for, so surplus can be overstated.
 - Surplus assumes stock figures are up to date at the start of the day and that the oldest
   stock sells first. Run late in the day, it counts today's demand a second time.
