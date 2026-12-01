@@ -1,5 +1,7 @@
 # FoodLoop AI
 
+[![CI](https://github.com/TanviC1314/foodloop-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/TanviC1314/foodloop-ai/actions/workflows/ci.yml)
+
 Food surplus prediction and redistribution for small shops, cafés, bakeries and grocers.
 
 > **Status: Phase 1 (core MVP) features are complete.** The flow works end to end: stock
@@ -48,6 +50,7 @@ expiry-dated batches and every change is recorded.
 | Dashboard from database records ([definitions](docs/dashboard.md)) | Working |
 | In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
 | Email notifications | Planned |
+| Automated checks on every push and pull request ([what runs](docs/ci.md)) | Working |
 
 ## Architecture
 
@@ -240,6 +243,13 @@ backend\.venv\Scripts\ruff check backend
 npm --prefix frontend run build
 ```
 
+### Automated checks
+
+GitHub Actions runs the formatting and lint check, the migrations, the whole test suite on
+PostgreSQL, the web client's type check and build, and a start-up of the complete Docker
+stack on every push to `main` and every pull request. [What each step proves, and what it
+does not](docs/ci.md).
+
 ## API
 
 Interactive documentation is generated at `/api/docs`. All paths start with `/api/v1`;
@@ -333,7 +343,7 @@ Not recorded yet.
 - Sign-in has no password reset, refresh tokens or rate limiting, and the web client keeps
   the token in `localStorage`. Do not expose this to the public internet yet.
 - One business per owner account, and one timezone per installation.
-- The web client has no automated tests yet.
+- The web client has no automated tests yet: CI only proves it type-checks and builds.
 - The dashboard covers all time and 8 weeks; there is no date filter. Charities have no
   dashboard.
 - FoodLoop does not judge food safety. The business remains responsible for what it donates.
@@ -341,4 +351,4 @@ Not recorded yet.
 ## Future improvements
 
 See [docs/roadmap.md](docs/roadmap.md): better forecasting, richer matching,
-email notifications, CI, monitoring, deployment and a pilot with a real shop or charity.
+email notifications, monitoring, deployment and a pilot with a real shop or charity.
