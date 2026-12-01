@@ -25,7 +25,7 @@ migration exists. **Designed** means the table is planned and may still change.
 | `collection_schedules` | Agreed pickup time | Implemented |
 | `donation_status_history` | Every status change: who, when, why | Implemented |
 | `notifications` | In-app messages per user | Implemented |
-| `audit_logs` | Administrative actions | Designed |
+| `audit_logs` | Administrators' verification decisions, and charities' resubmissions | Implemented |
 
 ## ER diagram
 
@@ -164,6 +164,10 @@ erDiagram
         int id PK
         int user_id FK, UK
         string name
+        string registration_number
+        enum verification_status
+        string verification_note
+        datetime verification_decided_at
         string city
         float latitude
         float longitude
@@ -190,10 +194,19 @@ erDiagram
         string collector_name
         datetime reminder_sent_at
     }
+    audit_logs {
+        int id PK
+        int actor_id FK
+        enum action
+        string target_type
+        int target_id
+        string detail
+        datetime created_at
+    }
     notifications {
         int id PK
         int user_id FK
-        int listing_id FK
+        int listing_id FK "empty for decisions about a charity"
         enum type
         string title
         string body

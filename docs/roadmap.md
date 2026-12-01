@@ -27,7 +27,8 @@ Boxes are ticked only when the work is implemented and tested.
 - [ ] Collection time recommendations
 - [ ] Donation analytics
 - [ ] Improved validation and error handling
-- [ ] Admin views, asked for in the brief and not yet built
+- [x] Charity verification by an administrator, with an audit log (`feat: add charity verification`)
+- [ ] Remaining admin views: users, businesses, reported listings
 
 ## Phase 3: production readiness
 

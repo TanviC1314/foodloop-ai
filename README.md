@@ -29,7 +29,9 @@ expiry-dated batches and every change is recorded.
 
 | Feature | Status |
 |---|---|
-| Email sign-in with owner, charity and admin roles | Working (no admin screens yet) |
+| Email sign-in with owner, charity and admin roles | Working |
+| Charity verification by an administrator, with a decision record ([how](docs/verification.md)) | Working |
+| Other admin screens: users, businesses, reported listings | Planned |
 | Business profile | Working |
 | Products and expiry-dated stock batches | Working |
 | Waste, corrections and removal with full movement history | Working |
@@ -124,6 +126,18 @@ docker compose up -d --build --wait
 
 Stop it with `docker compose down`. Adding `-v` also deletes the database.
 
+### Create an administrator
+
+Charities see no donations until an administrator verifies them, and administrators cannot
+register through the web. Create the first one on the server (you are asked for a password):
+
+```powershell
+docker compose exec backend python -m app.cli create-admin you@example.com "Your Name"
+```
+
+Charities that registered before verification existed are marked *pending* and need
+approving too.
+
 ### Try the whole flow
 
 All sample data is **synthetic**. For stock and sales that are current today, generate them
@@ -144,9 +158,12 @@ dates are in the past, so stock shows as expired and the forecast as out of date
 5. Choose **Offer** on a batch marked *Donate*, or **Manage → Offer for donation** on the
    **Stock** screen. The quantity leaves your stock until it is collected or released.
 6. Sign out. Create a **charity** account and register an organisation in the same city
-   that accepts that food. The listing appears, with the reasons it matched.
-7. **Accept** it, then under **My collections** schedule a time and confirm collection.
-8. Back as the shop: **Complete** the donation, open its **History**, and check the
+   that accepts that food, with any registration number. It shows *waiting for
+   verification* and no donations.
+7. Sign in as the administrator you created and **Verify** the charity under **Charities**.
+8. Sign in as the charity again. The listing appears, with the reasons it matched.
+   **Accept** it, then under **My collections** schedule a time and confirm collection.
+9. Back as the shop: **Complete** the donation, open its **History**, and check the
    **Dashboard**. **Matches** on any open listing ranks the charities.
 
 To match by distance instead of city, save a location under **Profile** for both the
@@ -243,7 +260,7 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET /sales` | Recorded daily sales |
 | `POST /forecasts` | Run a forecast over 1 to 14 days |
 | `GET /forecasts/latest`, `GET /forecasts/{id}` | Saved forecast runs |
-| `POST /charities`, `GET /charities/me`, `PUT /charities/me` | Charity profile |
+| `POST /charities`, `GET /charities/me`, `PUT /charities/me` | Charity profile, with its registration number |
 | `POST /donations` | List part of a batch (reserves the stock) |
 | `GET /donations`, `GET /donations/{id}` | A shop's listings and their history |
 | `POST /donations/{id}/cancel` | Cancel and return the stock |
@@ -254,6 +271,9 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /claims/{id}/schedule`, `/withdraw`, `/confirm-collection` | The charity's next steps (`id` is the listing) |
 | `POST /donations/{id}/mark-collected`, `/complete` | The shop's confirmations |
 | `GET /dashboard` | All dashboard figures for the shop |
+| `GET /admin/charities?status=` | Charities and their verification state (administrators) |
+| `POST /admin/charities/{id}/verify`, `/reject` | An administrator's decision (`reject` needs a reason) |
+| `GET /admin/audit-log` | Record of those decisions |
 | `GET /notifications`, `GET /notifications/unread-count` | The user's own messages |
 | `POST /notifications/{id}/read`, `/notifications/read-all` | Mark as read |
 | `GET /health` | API and database check |
@@ -290,8 +310,9 @@ Not recorded yet.
 - Distance is a straight line, not travel time, and saved locations are not checked
   against addresses. Without a location on both sides, matching falls back to city names
   ([details](docs/matching.md)).
-- **Charities are not verified.** Anyone can register as one and see which businesses
-  have surplus food and in which city. Do not run this for real users yet.
+- **Verification is only as good as the administrator's check.** The software compares
+  nothing with an official register, never re-checks, and an administrator has no way to
+  manage users, businesses or reported listings yet ([details](docs/verification.md)).
 - A lapsed listing is closed when the application is next used, not at that exact
   moment, because there is no background scheduler yet. Accepted donations are only
   flagged as overdue and wait for a person.

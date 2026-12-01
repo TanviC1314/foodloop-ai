@@ -31,6 +31,10 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Deleting | Products and batches are archived, not erased | History must survive for forecasting and audit |
 | Businesses per owner | One | Keeps ownership checks simple; can be relaxed later |
 | Admin accounts | Never self-registered | Created by an operator |
+| Charity access | Nothing is shown until an administrator verifies it | A listing reveals who has surplus food and where |
+| Existing charities | Become pending when verification arrives | They were never checked |
+| Donations a charity already holds | Stay with it if verification is withdrawn | Do not strand a collector who is on the way |
+| Changing name or registration number | Needs checking again | Otherwise a verified charity could take another's name |
 | Sales history | One row per product per day | Matches the forecasting grain and makes duplicates unambiguous |
 | Imported sales and stock | An import never changes stock | Past sales left the shelf before the current count |
 | Conflicting rows in one file | All of them are rejected | Guessing a total would corrupt demand history |

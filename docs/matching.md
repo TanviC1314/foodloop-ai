@@ -5,7 +5,8 @@ do not have. The code is [`backend/app/services/matching.py`](../backend/app/ser
 
 ## Hard requirements
 
-A charity that fails any of these is not a match. Each failure is reported.
+Only **verified** charities are considered at all ([why](verification.md)). A charity that
+fails any of these is not a match. Each failure is reported.
 
 | Requirement | Rule |
 |---|---|
@@ -43,7 +44,8 @@ Browsers only report a location over HTTPS or on `localhost`.
 
 Coordinates are never returned to the other side. They see the distance, to the nearest
 0.1 km. A charity that kept changing its own location could use those distances to estimate
-where a shop is, which matters while charities are unverified.
+where a shop is. Verification narrows this to charities an administrator has checked, but
+does not remove it.
 
 ## Score
 
@@ -81,4 +83,3 @@ donation already accepted is not affected: nearness is settled on accepting.
 - **Daily capacity** affects the score here. The limit itself is enforced when a
   collection is [scheduled](workflow.md).
 - **Dietary requirements** beyond the food categories a charity accepts.
-- Charities are not verified.

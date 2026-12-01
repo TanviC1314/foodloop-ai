@@ -38,6 +38,9 @@ flowchart LR
 - Every inventory query is scoped to the caller's business. Another business's record
   returns 404, not 403, so ids cannot be probed.
 - Secrets come from environment variables; the API refuses to start without them.
+- Roles are checked on every route. Administrators can only be created by an operator on
+  the server, and a charity sees no donations until an administrator verifies it
+  ([details](verification.md)).
 - Not yet done (Phase 3): refresh tokens, rate limiting, password reset, and moving the
   web client's token out of `localStorage`.
 
