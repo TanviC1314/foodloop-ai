@@ -11,6 +11,7 @@ import { navClass } from "./navigation";
 import { useUnreadCount } from "./notifications";
 import AuthPage from "./pages/AuthPage";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
+import AdminArea from "./pages/admin/AdminArea";
 import CharityArea from "./pages/charity/CharityArea";
 import DonationsPage from "./pages/DonationsPage";
 import HistoryPage from "./pages/HistoryPage";
@@ -132,9 +133,7 @@ function SignedIn({ user }: { user: User }) {
       </header>
       {user.role === "owner" && <OwnerArea />}
       {user.role === "charity" && <CharityArea />}
-      {user.role === "admin" && (
-        <p className="text-sm text-stone-600">Admin screens have not been built yet.</p>
-      )}
+      {user.role === "admin" && <AdminArea />}
     </div>
   );
 }

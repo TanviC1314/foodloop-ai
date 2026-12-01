@@ -1,4 +1,6 @@
 import type {
+  AdminCharity,
+  AuditEntry,
   AvailableDonations,
   Charity,
   CharityInput,
@@ -124,4 +126,15 @@ export const notificationApi = {
   unreadCount: () => http.get<{ unread_count: number }>("/notifications/unread-count").then(data),
   read: (id: number) => http.post(`/notifications/${id}/read`),
   readAll: (up_to_id: number) => http.post("/notifications/read-all", { up_to_id }),
+};
+
+export const adminApi = {
+  charities: (status: string) =>
+    http
+      .get<AdminCharity[]>("/admin/charities", { params: status === "all" ? {} : { status } })
+      .then(data),
+  verify: (id: number) => http.post<AdminCharity>(`/admin/charities/${id}/verify`).then(data),
+  reject: (id: number, reason: string) =>
+    http.post<AdminCharity>(`/admin/charities/${id}/reject`, { reason }).then(data),
+  auditLog: () => http.get<AuditEntry[]>("/admin/audit-log").then(data),
 };

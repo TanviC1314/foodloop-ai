@@ -8,6 +8,7 @@ import { CATEGORIES, type Charity, type CharityInput } from "../../types";
 
 const EMPTY: CharityInput = {
   name: "",
+  registration_number: "",
   address: "",
   city: "",
   accepted_categories: [],
@@ -19,9 +20,16 @@ const EMPTY: CharityInput = {
   max_travel_km: 10,
 };
 
-function toInput({ id: _, ...fields }: Charity): CharityInput {
+function toInput({
+  id: _id,
+  verification_status: _status,
+  verification_note: _note,
+  registration_number,
+  ...fields
+}: Charity): CharityInput {
   return {
     ...fields,
+    registration_number: registration_number ?? "",
     // The API returns "09:00:00"; time inputs want hours and minutes.
     collect_from: fields.collect_from.slice(0, 5),
     collect_until: fields.collect_until.slice(0, 5),
@@ -86,6 +94,21 @@ export default function CharityProfileForm({
             value={form.city}
             onChange={(e) => update({ city: e.target.value })}
           />
+        </div>
+
+        <div className="max-w-sm">
+          <Input
+            label="Charity registration number"
+            required
+            minLength={3}
+            maxLength={40}
+            value={form.registration_number}
+            onChange={(e) => update({ registration_number: e.target.value })}
+          />
+          <p className="mt-1 text-xs text-stone-500">
+            As on the official register. An administrator checks it before you can see donations.
+            Changing it or your organisation name later means being checked again.
+          </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-[1fr_14rem] sm:items-start">

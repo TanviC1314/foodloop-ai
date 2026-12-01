@@ -159,6 +159,7 @@ export interface ForecastRun {
 
 export interface CharityInput {
   name: string;
+  registration_number: string;
   address: string;
   city: string;
   latitude?: number | null;
@@ -172,8 +173,40 @@ export interface CharityInput {
   max_travel_km: number;
 }
 
-export interface Charity extends CharityInput {
+export type VerificationStatus = "pending" | "verified" | "rejected";
+
+export interface Charity extends Omit<CharityInput, "registration_number"> {
   id: number;
+  /** Empty for charities that registered before verification existed. */
+  registration_number: string | null;
+  verification_status: VerificationStatus;
+  verification_note: string | null;
+}
+
+export interface AdminCharity {
+  id: number;
+  name: string;
+  registration_number: string | null;
+  address: string;
+  city: string;
+  contact_name: string;
+  contact_email: string;
+  registered_at: string;
+  status: VerificationStatus;
+  note: string | null;
+  decided_at: string | null;
+  holding: number;
+  same_number: number;
+}
+
+export interface AuditEntry {
+  id: number;
+  actor_name: string;
+  action: string;
+  target_type: string;
+  target_id: number;
+  detail: string;
+  created_at: string;
 }
 
 export type DonationStatus =
@@ -326,7 +359,9 @@ export type NotificationType =
   | "collection_scheduled"
   | "collection_reminder"
   | "claim_withdrawn"
-  | "donation_cancelled";
+  | "donation_cancelled"
+  | "charity_verified"
+  | "charity_rejected";
 
 /** Named so as not to hide the browser's own `Notification`. */
 export interface AppNotification {
@@ -334,7 +369,7 @@ export interface AppNotification {
   type: NotificationType;
   title: string;
   body: string;
-  listing_id: number;
+  listing_id: number | null;
   read: boolean;
   created_at: string;
   still_available: boolean | null;

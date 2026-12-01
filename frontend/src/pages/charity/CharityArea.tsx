@@ -11,6 +11,7 @@ import NotificationsPage from "../NotificationsPage";
 import AvailableDonationsPage from "./AvailableDonationsPage";
 import CharityProfileForm from "./CharityProfileForm";
 import ClaimsPage from "./ClaimsPage";
+import VerificationNotice from "./VerificationNotice";
 
 /** `null` means the organisation has not been registered yet. */
 const loadCharity = () =>
@@ -19,10 +20,12 @@ const loadCharity = () =>
     throw error;
   });
 
-const destination = ({ type }: AppNotification) =>
-  type === "new_match"
-    ? { to: "/", text: "See available" }
-    : { to: "/collections", text: "Open my collections" };
+function destination({ type }: AppNotification) {
+  if (type === "new_match") return { to: "/", text: "See available" };
+  if (type === "charity_verified") return { to: "/", text: "See available" };
+  if (type === "charity_rejected") return { to: "/profile", text: "Open my profile" };
+  return { to: "/collections", text: "Open my collections" };
+}
 
 export default function CharityArea() {
   const charity = useResource(loadCharity);
@@ -49,10 +52,19 @@ export default function CharityArea() {
           <NotificationsLink unread={unread.count} />
         </nav>
       </div>
+      <VerificationNotice charity={charity.data} />
       <Routes>
         <Route
           path="/"
-          element={<AvailableDonationsPage located={charity.data.latitude != null} />}
+          element={
+            charity.data.verification_status === "verified" ? (
+              <AvailableDonationsPage located={charity.data.latitude != null} />
+            ) : (
+              <p className="text-sm text-stone-500">
+                Donations that fit your profile will appear here once you are verified.
+              </p>
+            )
+          }
         />
         <Route path="/collections" element={<ClaimsPage />} />
         <Route
