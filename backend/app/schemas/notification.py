@@ -9,7 +9,7 @@ class NotificationResponse(ResponseModel):
     type: NotificationType
     title: str
     body: str
-    listing_id: int
+    listing_id: int | None  # None for decisions about the charity itself
     read: bool
     created_at: datetime
     # Only for new matches: False once someone else has it or it has closed.

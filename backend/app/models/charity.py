@@ -1,10 +1,17 @@
-from datetime import time
+from datetime import datetime, time
+from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, str_enum
+from app.models.base import Base, TimestampMixin, UTCDateTime, str_enum
 from app.models.inventory import ProductCategory
+
+
+class VerificationStatus(StrEnum):
+    PENDING = "pending"  # not yet checked by an administrator
+    VERIFIED = "verified"
+    REJECTED = "rejected"
 
 
 class Charity(TimestampMixin, Base):
@@ -32,6 +39,17 @@ class Charity(TimestampMixin, Base):
     collect_from: Mapped[time]
     collect_until: Mapped[time]
     max_collections_per_day: Mapped[int]
+
+    # What an administrator compares with the official register. Empty for charities that
+    # registered before verification existed.
+    registration_number: Mapped[str | None] = mapped_column(String(40))
+    verification_status: Mapped[VerificationStatus] = mapped_column(
+        str_enum(VerificationStatus),
+        default=VerificationStatus.PENDING,
+        server_default=VerificationStatus.PENDING.value,
+    )
+    verification_note: Mapped[str | None] = mapped_column(String(255))  # why rejected
+    verification_decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     categories: Mapped[list["CharityCategory"]] = relationship(
         cascade="all, delete-orphan", order_by="CharityCategory.category"

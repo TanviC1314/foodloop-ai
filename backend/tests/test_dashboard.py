@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 
 from app.core import clock
+from tests.conftest import approve_charity
 
 TODAY = clock.today()
 NOON = datetime.combine(TODAY, time(12), tzinfo=UTC)
@@ -38,12 +39,14 @@ def charity(client, register):
         "name": "Food Bank",
         "address": "2 Road",
         "city": "Pune",
+        "registration_number": "1234567",
         "accepted_categories": ["bakery"],
         "collect_from": "00:00",
         "collect_until": "23:59",
         "max_collections_per_day": 20,
     }
     assert client.post("/api/v1/charities", headers=headers, json=profile).status_code == 201
+    approve_charity(client, headers)
     return headers
 
 

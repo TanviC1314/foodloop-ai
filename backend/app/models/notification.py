@@ -15,6 +15,8 @@ class NotificationType(StrEnum):
     COLLECTION_REMINDER = "collection_reminder"
     CLAIM_WITHDRAWN = "claim_withdrawn"  # the charity gave a donation up
     DONATION_CANCELLED = "donation_cancelled"  # the business cancelled it
+    CHARITY_VERIFIED = "charity_verified"  # these two concern no listing
+    CHARITY_REJECTED = "charity_rejected"
 
 
 class Notification(Base):
@@ -25,7 +27,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    listing_id: Mapped[int] = mapped_column(
+    listing_id: Mapped[int | None] = mapped_column(
         ForeignKey("donation_listings.id", ondelete="CASCADE"), index=True
     )
     type: Mapped[NotificationType] = mapped_column(str_enum(NotificationType))
@@ -34,4 +36,4 @@ class Notification(Base):
     read_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
-    listing: Mapped[DonationListing] = relationship()
+    listing: Mapped[DonationListing | None] = relationship()

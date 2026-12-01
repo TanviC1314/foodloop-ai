@@ -4,18 +4,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import clock
-from app.models.charity import Charity
+from app.models.charity import Charity, VerificationStatus
 from app.models.donation import DonationListing
 from app.models.user import User
 from app.services.matching import Match, Offer, Partner, Point, assess
 
 
 def active_charities(db: Session) -> list[Charity]:
-    """Charities whose accounts are in use, in name order."""
+    """Verified charities whose accounts are in use, in name order."""
     query = (
         select(Charity)
         .join(User, User.id == Charity.user_id)
-        .where(User.is_active)
+        .where(User.is_active, Charity.verification_status == VerificationStatus.VERIFIED)
         .options(selectinload(Charity.categories))
         .order_by(Charity.name, Charity.id)
     )

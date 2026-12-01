@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api import (
+    admin,
     auth,
     businesses,
     charities,
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     api.include_router(auth.router)
+    api.include_router(admin.router)
     api.include_router(businesses.router)
     api.include_router(charities.router)
     # Stock held by lapsed listings is returned before it is read or changed.

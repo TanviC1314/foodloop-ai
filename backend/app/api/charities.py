@@ -19,5 +19,7 @@ def get_my_charity(charity: CurrentCharity) -> Charity:
 
 
 @router.put("/me", response_model=CharityResponse)
-def update_my_charity(data: CharityRequest, db: DbSession, charity: CurrentCharity) -> Charity:
-    return charity_service.update_charity(db, charity, data)
+def update_my_charity(
+    data: CharityRequest, db: DbSession, charity: CurrentCharity, user: CurrentCharityUser
+) -> Charity:
+    return charity_service.update_charity(db, user, charity, data)

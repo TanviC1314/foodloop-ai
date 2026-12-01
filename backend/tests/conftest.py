@@ -14,13 +14,15 @@ os.environ["APP_TIMEZONE"] = "UTC"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine, event  # noqa: E402
+from sqlalchemy import create_engine, event, update  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.core.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
+from app.models.charity import Charity, VerificationStatus  # noqa: E402
+from app.services import auth_service  # noqa: E402
 
 Headers = dict[str, str]
 
@@ -92,3 +94,43 @@ def owner_with_business(client: TestClient, register) -> Callable[..., Headers]:
         return headers
 
     return _create
+
+
+def _database(client: TestClient):
+    """A session on the database the application under test is using."""
+    generator = app.dependency_overrides[get_db]()
+    return next(generator), generator
+
+
+def approve_charity(client: TestClient, headers: Headers) -> None:
+    """Mark a charity verified directly, so other tests need not go through an admin."""
+    charity_id = client.get("/api/v1/charities/me", headers=headers).json()["id"]
+    db, generator = _database(client)
+    try:
+        db.execute(
+            update(Charity)
+            .where(Charity.id == charity_id)
+            .values(verification_status=VerificationStatus.VERIFIED)
+        )
+        db.commit()
+    finally:
+        generator.close()
+
+
+def make_admin(client: TestClient, email: str = "admin@example.com") -> Headers:
+    """Administrators cannot register through the API, so this uses the service directly."""
+    db, generator = _database(client)
+    try:
+        auth_service.create_admin(db, email, "test-password-1", "Test Admin")
+    finally:
+        generator.close()
+    response = client.post(
+        "/api/v1/auth/login", json={"email": email, "password": "test-password-1"}
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture
+def admin(client: TestClient) -> Headers:
+    return make_admin(client)

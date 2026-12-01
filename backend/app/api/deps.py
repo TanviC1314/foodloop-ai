@@ -67,6 +67,16 @@ def get_current_charity(db: DbSession, user: CurrentCharityUser) -> Charity:
 CurrentCharity = Annotated[Charity, Depends(get_current_charity)]
 
 
+def get_verified_charity(charity: CurrentCharity) -> Charity:
+    charity_service.require_verified(charity)
+    return charity
+
+
+VerifiedCharity = Annotated[Charity, Depends(get_verified_charity)]
+
+CurrentAdmin = Annotated[User, Depends(require_role(UserRole.ADMIN))]
+
+
 def release_expired_donations(db: DbSession) -> None:
     donation_service.expire_due_listings(db)
 

@@ -8,6 +8,7 @@ from datetime import UTC, datetime, time, timedelta
 import pytest
 
 from app.core import clock
+from tests.conftest import approve_charity
 
 TODAY = clock.today()
 NOON = datetime.combine(TODAY, time(12), tzinfo=UTC)
@@ -22,6 +23,7 @@ CHARITY = {
     "name": "Food Bank",
     "address": "2 Station Road",
     "city": "Pune",
+    "registration_number": "1234567",
     "accepted_categories": ["bakery"],
     "collect_from": "09:00",
     "collect_until": "23:00",
@@ -56,6 +58,7 @@ def make_charity(client, register):
         body = {**CHARITY, "name": name, **changes}
         response = client.post("/api/v1/charities", headers=headers, json=body)
         assert response.status_code == 201, response.text
+        approve_charity(client, headers)
         return headers
 
     return _make

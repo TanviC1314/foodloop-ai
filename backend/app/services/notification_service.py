@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core import clock
 from app.core.errors import NotFoundError
-from app.models.charity import Charity
+from app.models.charity import Charity, VerificationStatus
 from app.models.donation import (
     CollectionSchedule,
     DonationListing,
@@ -111,6 +111,22 @@ def cancelled(db: Session, listing: DonationListing, charity: Charity, reason: s
     )
 
 
+def charity_decided(db: Session, charity: Charity, reason: str | None) -> None:
+    if charity.verification_status == VerificationStatus.VERIFIED:
+        kind = NotificationType.CHARITY_VERIFIED
+        title = "Your organisation is verified"
+        body = "You can now see the donations that fit your profile, and accept them."
+    else:
+        kind = NotificationType.CHARITY_REJECTED
+        title = "Your organisation is not verified"
+        body = (
+            f"{_sentence(reason or 'No reason was given.')} You cannot see or accept new "
+            "donations. Correct your name or registration number on the Profile screen to "
+            "have it checked again."
+        )
+    _add(db, charity.user_id, None, kind, title, body)
+
+
 def send_due_reminders(db: Session) -> int:
     """Remind both sides of collections that are close or overdue. Safe to call often."""
     due = db.execute(
@@ -198,7 +214,7 @@ def mark_all_read(db: Session, user: User, up_to_id: int) -> None:
 def _add(
     db: Session,
     user_id: int,
-    listing: DonationListing,
+    listing: DonationListing | None,
     kind: NotificationType,
     title: str,
     body: str,
@@ -206,7 +222,7 @@ def _add(
     db.add(
         Notification(
             user_id=user_id,
-            listing_id=listing.id,
+            listing_id=listing.id if listing else None,
             type=kind,
             title=title,
             body=body,

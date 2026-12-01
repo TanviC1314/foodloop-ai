@@ -1,14 +1,21 @@
 from datetime import time
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
+from app.models.charity import VerificationStatus
 from app.models.inventory import ProductCategory
 from app.schemas.common import LocatedRequest, LongText, ResponseModel, ShortText
+
+RegistrationNumber = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=40)
+]
 
 
 class CharityRequest(LocatedRequest):
     name: ShortText
+    # As on the official register. An administrator checks it before donations are shown.
+    registration_number: RegistrationNumber
     address: LongText
     city: ShortText
     accepted_categories: list[ProductCategory] = Field(min_length=1)
@@ -31,6 +38,9 @@ class CharityRequest(LocatedRequest):
 class CharityResponse(ResponseModel):
     id: int
     name: str
+    registration_number: str | None
+    verification_status: VerificationStatus
+    verification_note: str | None  # why it was rejected
     address: str
     city: str
     latitude: float | None

@@ -1,6 +1,7 @@
+from app.models.audit import AuditAction, AuditLog
 from app.models.base import Base
 from app.models.business import Business, BusinessType
-from app.models.charity import Charity, CharityCategory
+from app.models.charity import Charity, CharityCategory, VerificationStatus
 from app.models.donation import (
     CollectionSchedule,
     DonationListing,
@@ -25,6 +26,8 @@ from app.models.sales import Sale, SalesImport
 from app.models.user import User, UserRole
 
 __all__ = [
+    "AuditAction",
+    "AuditLog",
     "Base",
     "Business",
     "BusinessType",
@@ -54,4 +57,5 @@ __all__ = [
     "Unit",
     "User",
     "UserRole",
+    "VerificationStatus",
 ]

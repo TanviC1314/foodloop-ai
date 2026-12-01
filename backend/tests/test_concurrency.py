@@ -9,8 +9,13 @@ from decimal import Decimal
 import pytest
 
 from app.core import clock
-from app.services import donation_service, inventory_service, notification_service
-from tests.conftest import TEST_DATABASE_URL
+from app.services import (
+    donation_service,
+    inventory_service,
+    notification_service,
+    verification_service,
+)
+from tests.conftest import TEST_DATABASE_URL, approve_charity, make_admin
 
 pytestmark = pytest.mark.skipif(
     not TEST_DATABASE_URL.startswith("postgresql"), reason="needs PostgreSQL row locks"
@@ -166,6 +171,7 @@ def _charity(client, register, email: str, **overrides) -> dict:
         "name": email,
         "address": "2 Road",
         "city": "Pune",
+        "registration_number": "1234567",
         "accepted_categories": ["bakery"],
         "collect_from": "00:00",
         "collect_until": "23:59",
@@ -173,6 +179,7 @@ def _charity(client, register, email: str, **overrides) -> dict:
         **overrides,
     }
     assert client.post("/api/v1/charities", headers=headers, json=profile).status_code == 201
+    approve_charity(client, headers)
     return headers
 
 
@@ -299,3 +306,37 @@ def test_simultaneous_reads_send_each_reminder_once(
     assert statuses == [200] * 4
     notifications = client.get("/api/v1/notifications", headers=charity).json()["notifications"]
     assert [n["type"] for n in notifications].count("collection_reminder") == 1
+
+
+def test_two_administrators_cannot_both_decide_on_one_charity(client, register, admin, monkeypatch):
+    headers = register("help@example.org", role="charity")
+    profile = {
+        "name": "Food Bank",
+        "registration_number": "1234567",
+        "address": "2 Road",
+        "city": "Pune",
+        "accepted_categories": ["bakery"],
+        "collect_from": "00:00",
+        "collect_until": "23:59",
+        "max_collections_per_day": 5,
+    }
+    charity_id = client.post("/api/v1/charities", headers=headers, json=profile).json()["id"]
+    others = [make_admin(client, f"admin{i}@example.com") for i in range(3)]
+    original = verification_service._decide
+
+    def slow(*args, **kwargs):
+        time.sleep(0.2)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(verification_service, "_decide", slow)
+
+    def verify(admin_headers: dict) -> int:
+        url = f"/api/v1/admin/charities/{charity_id}/verify"
+        return client.post(url, headers=admin_headers).status_code
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        statuses = list(pool.map(verify, others))
+
+    assert sorted(statuses) == [200, 409, 409]
+    log = client.get("/api/v1/admin/audit-log", headers=admin).json()
+    assert [entry["action"] for entry in log] == ["charity_verified"]

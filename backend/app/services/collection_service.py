@@ -28,7 +28,7 @@ from app.models.donation import (
 from app.models.inventory import InventoryBatch
 from app.models.user import User
 from app.schemas.donation import ScheduleRequest
-from app.services import donation_service, notification_service, pairing
+from app.services import charity_service, donation_service, notification_service, pairing
 from app.services.matching import Blocker
 
 # A time picked "now" is slightly in the past by the time it arrives.
@@ -54,6 +54,7 @@ def is_overdue(listing: DonationListing) -> bool:
 
 
 def accept(db: Session, charity: Charity, user: User, listing_id: int) -> DonationRequest:
+    charity_service.require_verified(charity)
     listing = donation_service.lock_listing(db, listing_id)
     if listing is None:
         raise NotFoundError("Donation not found")

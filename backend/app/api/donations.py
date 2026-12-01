@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from app.api.deps import CurrentBusiness, CurrentCharity, CurrentOwner, DbSession
+from app.api.deps import CurrentBusiness, CurrentOwner, DbSession, VerifiedCharity
 from app.models.donation import DonationListing, DonationStatusHistory
 from app.schemas.donation import (
     AvailableDonationResponse,
@@ -105,7 +105,7 @@ def _why(match: Match) -> dict:
 
 # Declared before /{listing_id} so that "available" is not read as an id.
 @router.get("/available", response_model=AvailableDonationsResponse)
-def list_available_donations(db: DbSession, charity: CurrentCharity) -> AvailableDonationsResponse:
+def list_available_donations(db: DbSession, charity: VerifiedCharity) -> AvailableDonationsResponse:
     """Open listings this charity can take, soonest pickup deadline first."""
     result = match_service.listings_for_charity(db, charity)
     return AvailableDonationsResponse(

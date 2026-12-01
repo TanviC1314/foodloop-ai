@@ -4,6 +4,7 @@ PROFILE = {
     "name": "City Food Bank",
     "address": "2 Station Road",
     "city": "Leeds",
+    "registration_number": "1234567",
     "accepted_categories": ["bakery", "dairy"],
     "has_refrigeration": True,
     "collect_from": "09:00",

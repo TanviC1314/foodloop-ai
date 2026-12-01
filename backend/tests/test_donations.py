@@ -4,12 +4,14 @@ from decimal import Decimal
 import pytest
 
 from app.core import clock
+from tests.conftest import approve_charity
 
 TODAY = clock.today()
 CHARITY_PROFILE = {
     "name": "City Food Bank",
     "address": "2 Station Road",
     "city": "Pune",
+    "registration_number": "1234567",
     "accepted_categories": ["bakery"],
     "collect_from": "09:00",
     "collect_until": "17:00",
@@ -92,6 +94,7 @@ def charity(client, register):
     headers = register("help@example.org", role="charity")
     response = client.post("/api/v1/charities", headers=headers, json=CHARITY_PROFILE)
     assert response.status_code == 201, response.text
+    approve_charity(client, headers)
     return headers
 
 
@@ -249,6 +252,7 @@ def add_charity(client, register, email, **overrides):
     body = {**CHARITY_PROFILE, "name": email.split("@")[0], **overrides}
     response = client.post("/api/v1/charities", headers=headers, json=body)
     assert response.status_code == 201, response.text
+    approve_charity(client, headers)
     return headers
 
 
@@ -289,7 +293,8 @@ def test_charity_is_only_offered_what_it_can_take(client, owner, register):
 
     # Matches follow the profile as it is now.
     profile = client.get("/api/v1/charities/me", headers=warm).json()
-    profile.pop("id")
+    for field in ("id", "verification_status", "verification_note"):
+        profile.pop(field)
     client.put("/api/v1/charities/me", headers=warm, json={**profile, "has_refrigeration": True})
     result = client.get("/api/v1/donations/available", headers=warm).json()
     assert len(result["listings"]) == 2

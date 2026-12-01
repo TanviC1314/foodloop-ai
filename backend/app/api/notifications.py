@@ -20,7 +20,7 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 def _view(notification: Notification) -> NotificationResponse:
     listing = notification.listing
     still_available = None
-    if notification.type == NotificationType.NEW_MATCH:
+    if notification.type == NotificationType.NEW_MATCH and listing:
         still_available = (
             listing.status == DonationStatus.AVAILABLE and listing.pickup_until > clock.now()
         )
