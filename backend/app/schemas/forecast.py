@@ -27,6 +27,14 @@ class BatchOutlookResponse(ResponseModel):
     reason: str
 
 
+class ModelScoreResponse(ResponseModel):
+    model: str
+    mae: float
+    rmse: float
+    bias: float
+    observations: int
+
+
 class ProductForecastResponse(ResponseModel):
     product_id: int
     product_name: str
@@ -38,6 +46,7 @@ class ProductForecastResponse(ResponseModel):
     mae: float | None
     rmse: float | None
     bias: float | None
+    model_scores: list[ModelScoreResponse]
     predicted_demand: Decimal | None
     stock_quantity: Decimal
     predicted_surplus: Decimal | None

@@ -139,6 +139,16 @@ def _forecast_product(
         stock_quantity=sum((b.quantity for b in batches), Decimal(0)),
         # Without a forecast the surplus is unknown, which is not the same as zero.
         predicted_surplus=_decimal(sum(surpluses)) if result else None,
+        model_scores=[
+            {
+                "model": name,
+                "mae": round(m.mae, 4),
+                "rmse": round(m.rmse, 4),
+                "bias": round(m.bias, 4),
+                "observations": m.observations,
+            }
+            for name, m in (result.scores if result else {}).items()
+        ],
         daily_demand=[
             {"date": day.isoformat(), "quantity": round(quantity, 3)}
             for day, quantity in (demand or {}).items()

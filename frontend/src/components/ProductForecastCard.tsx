@@ -1,8 +1,9 @@
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
-import { formatAmount, formatUnit, label } from "../format";
+import { formatAmount, formatUnit } from "../format";
 import type { Action, ProductForecast } from "../types";
 import DonationForm from "./DonationForm";
+import ModelComparison, { methodName } from "./ModelComparison";
 import { Button, Card, Table } from "./ui";
 
 const actions: Record<Action, { text: string; style: string }> = {
@@ -38,12 +39,13 @@ export default function ProductForecastCard({ forecast }: { forecast: ProductFor
 
       {forecast.model_name && (
         <p className="mt-2 text-xs text-stone-500">
-          Method: {label(forecast.model_name).toLowerCase()}, from {forecast.history_days} days of
-          sales.
+          Method: {methodName(forecast.model_name).toLowerCase()}, from {forecast.history_days} days
+          of sales.
           {forecast.mae !== null &&
             ` In recent tests it was off by ${formatAmount(forecast.mae)} per day on average.`}
         </p>
       )}
+      <ModelComparison scores={forecast.model_scores} />
       {forecast.notes.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-sm text-amber-900">
           {forecast.notes.map((note) => (

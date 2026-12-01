@@ -130,6 +130,14 @@ export interface BatchOutlook {
   reason: string;
 }
 
+export interface ModelScore {
+  model: string;
+  mae: number;
+  rmse: number;
+  bias: number;
+  observations: number;
+}
+
 export interface ProductForecast {
   product_id: number;
   product_name: string;
@@ -141,6 +149,7 @@ export interface ProductForecast {
   mae: number | null;
   rmse: number | null;
   bias: number | null;
+  model_scores: ModelScore[];
   predicted_demand: string | null;
   stock_quantity: string;
   predicted_surplus: string | null;

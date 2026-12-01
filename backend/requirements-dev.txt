@@ -2,3 +2,4 @@
 pytest==9.2.0
 httpx==0.29.0
 ruff==0.17.6
+scikit-learn==1.9.1  # only for the evaluation report: python -m app.ml.evaluate --with-gradient-boosting

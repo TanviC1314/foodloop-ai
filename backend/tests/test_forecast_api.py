@@ -74,6 +74,30 @@ def test_surplus_is_predicted_from_sales_stock_and_expiry(client, owner):
     assert any("ordering or making less" in note for note in result["notes"])
 
 
+def test_every_models_error_is_reported_best_first_and_survives_reading_again(client, owner):
+    add_product(client, owner)
+    add_sales(client, owner, "Croissant", 10)
+
+    [result] = forecast(client, owner)["products"]
+    scores = result["model_scores"]
+
+    assert [score["model"] for score in scores][0] == result["model_name"]
+    assert len(scores) == 6
+    assert [s["mae"] for s in scores] == sorted(s["mae"] for s in scores)
+    assert scores[0]["mae"] == result["mae"]
+    assert all(s["observations"] > 0 for s in scores)
+    assert client.get("/api/v1/forecasts/latest", headers=owner).json()["products"] == [result]
+
+
+def test_no_model_scores_are_claimed_without_enough_history(client, owner):
+    add_product(client, owner)
+    add_sales(client, owner, "Croissant", 10, days=5)
+
+    [result] = forecast(client, owner)["products"]
+
+    assert result["model_scores"] == []
+
+
 def test_too_little_history_reports_unknown_surplus_rather_than_zero(client, owner):
     product = add_product(client, owner)
     add_sales(client, owner, "Croissant", 10, days=5)

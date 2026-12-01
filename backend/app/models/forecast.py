@@ -52,6 +52,9 @@ class Forecast(Base):
     stock_quantity: Mapped[Decimal] = mapped_column(Quantity)
     predicted_surplus: Mapped[Decimal | None] = mapped_column(Quantity)
     daily_demand: Mapped[list[dict]] = mapped_column(JSON)
+    # Every model's backtest error for this product, best first. Empty for runs made before
+    # models were compared, and when there was too little history to backtest.
+    model_scores: Mapped[list[dict]] = mapped_column(JSON, server_default="[]")
     notes: Mapped[list[str]] = mapped_column(JSON)
 
     product: Mapped[Product] = relationship()

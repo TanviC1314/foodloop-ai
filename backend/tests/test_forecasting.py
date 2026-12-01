@@ -4,8 +4,13 @@ import pytest
 
 from app.ml.forecasting import (
     MIN_HISTORY_DAYS,
+    MODELS,
     backtest,
+    blend,
+    compare_models,
+    decaying_weekday_average,
     forecast_demand,
+    level_profile,
     moving_average,
     score,
     weekday_average,
@@ -87,3 +92,113 @@ def test_score():
 
     assert (metrics.mae, metrics.bias, metrics.observations) == (3.5, -0.5, 2)
     assert metrics.rmse == pytest.approx(np.sqrt((9 + 16) / 2))
+
+
+def test_level_profile_follows_a_change_of_level_that_a_weekday_average_is_slow_to_see():
+    history = series(WEEK * 10 + [2 * value for value in WEEK] * 4)
+
+    monday = after(history, 1)
+
+    assert level_profile(history, monday)[0] == pytest.approx(20)
+    assert weekday_average(history, monday)[0] == pytest.approx((2 * 10 + 4 * 20) / 6)
+
+
+def test_level_profile_reproduces_a_clean_pattern():
+    history = series(WEEK * 12)
+
+    np.testing.assert_allclose(level_profile(history, after(history, 7)), WEEK)
+
+
+def test_level_profile_keeps_a_day_that_is_always_zero_at_zero():
+    closed_sundays = [10, 11, 12, 13, 14, 30, 0]
+    history = series(closed_sundays * 12)
+
+    predictions = level_profile(history, after(history, 7))
+
+    np.testing.assert_allclose(predictions, closed_sundays)
+
+
+def test_level_profile_without_enough_history_is_the_recent_average():
+    history = series([4, 6] * 10)  # twenty days
+
+    np.testing.assert_allclose(level_profile(history, after(history, 3)), 5)
+
+
+def test_level_profile_of_a_product_that_never_sold_is_zero():
+    history = series([0] * 60)
+
+    np.testing.assert_allclose(level_profile(history, after(history, 3)), 0)
+
+
+def test_decaying_average_weighs_recent_weeks_more_than_old_ones():
+    # Mondays: ten weeks of 10 and then two weeks of 30.
+    history = series(([10] * 7) * 10 + ([30] * 7) * 2)
+
+    monday = after(history, 1)
+
+    assert weekday_average(history, monday)[0] < decaying_weekday_average(history, monday)[0] < 30
+
+
+def test_decaying_average_of_a_constant_is_that_constant():
+    history = series([7] * 60)
+
+    np.testing.assert_allclose(decaying_weekday_average(history, after(history, 7)), 7)
+
+
+def test_blend_is_the_mean_of_its_three_parts():
+    rng = np.random.default_rng(1)
+    history = series(rng.poisson(20, 120))
+    dates = after(history, 7)
+
+    expected = np.mean(
+        [
+            weekday_average(history, dates),
+            level_profile(history, dates),
+            decaying_weekday_average(history, dates),
+        ],
+        axis=0,
+    )
+
+    np.testing.assert_allclose(blend(history, dates), expected)
+
+
+@pytest.mark.parametrize("name", list(MODELS))
+def test_every_model_gives_one_non_negative_forecast_per_date(name):
+    rng = np.random.default_rng(2)
+    history = series(rng.poisson(3, 90))
+    dates = after(history, 14)
+
+    predictions = MODELS[name](history, dates)
+
+    assert predictions.shape == (14,)
+    assert (predictions >= 0).all()
+
+
+def test_the_models_are_compared_best_first_and_the_best_is_used():
+    rng = np.random.default_rng(4)
+    history = series(rng.poisson(20, 140) * np.tile([0.5, 0.6, 0.8, 1, 1.3, 1.9, 1.2], 20))
+
+    forecast = forecast_demand(history, after(history, 7))
+    errors = [metrics.mae for metrics in forecast.scores.values()]
+
+    assert errors == sorted(errors)
+    assert set(forecast.scores) == set(MODELS)
+    assert forecast.model == next(iter(forecast.scores))
+    assert forecast.metrics == forecast.scores[forecast.model]
+
+
+def test_a_tie_goes_to_the_model_listed_first():
+    history = series([5] * 60)  # every model is exactly right
+
+    forecast = forecast_demand(history, after(history, 3))
+
+    assert {metrics.mae for metrics in forecast.scores.values()} == {0}
+    assert list(forecast.scores) == list(MODELS)
+    assert forecast.model == "weekday_average"
+
+
+def test_models_that_cannot_be_backtested_are_not_ranked():
+    history = series([5] * MIN_HISTORY_DAYS)
+
+    assert compare_models(history) == {}
+    assert forecast_demand(history, after(history, 2)).scores == {}
