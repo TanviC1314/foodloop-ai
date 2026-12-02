@@ -49,6 +49,7 @@ expiry-dated batches and every change is recorded.
 | Optional saved locations, straight-line distance and a travel limit per charity | Working |
 | Accept, schedule, collect and complete, with status history ([how](docs/workflow.md)) | Working |
 | Dashboard from database records ([definitions](docs/dashboard.md)) | Working |
+| Donation analytics by period, for a shop and for the administrator ([definitions](docs/analytics.md)) | Working |
 | In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
 | Email notifications | Planned |
 | Automated checks on every push and pull request ([what runs](docs/ci.md)) | Working |
@@ -295,6 +296,8 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /claims/{id}/schedule`, `/withdraw`, `/confirm-collection` | The charity's next steps (`id` is the listing) |
 | `POST /donations/{id}/mark-collected`, `/complete` | The shop's confirmations |
 | `GET /dashboard` | All dashboard figures for the shop |
+| `GET /analytics/donations?days=` | What became of the shop's listings; leave `days` out for all time |
+| `GET /admin/analytics/donations?days=` | The same across the platform (administrators) |
 | `GET /admin/charities?status=` | Charities and their verification state (administrators) |
 | `POST /admin/charities/{id}/verify`, `/reject` | An administrator's decision (`reject` needs a reason) |
 | `GET /admin/audit-log` | Record of those decisions |
@@ -310,6 +313,10 @@ figures are made up.
 ### Dashboard
 
 ![Dashboard with headline figures and two charts](docs/screenshots/dashboard.jpg)
+
+### Donation analytics
+
+![Listing outcomes, waiting times and how long charities had](docs/screenshots/donation-analytics.jpg)
 
 ### Surplus prediction
 
@@ -363,8 +370,8 @@ Not recorded yet.
   the token in `localStorage`. Do not expose this to the public internet yet.
 - One business per owner account, and one timezone per installation.
 - The web client has no automated tests yet: CI only proves it type-checks and builds.
-- The dashboard covers all time and 8 weeks; there is no date filter. Charities have no
-  dashboard.
+- The dashboard has no date filter; [analytics](docs/analytics.md) has fixed periods only,
+  with no export or custom range. Charities have neither.
 - FoodLoop does not judge food safety. The business remains responsible for what it donates.
 
 ## Future improvements

@@ -26,7 +26,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [ ] More advanced donation matching
 - [x] Geolocation and distance calculations (`feat: match charities by distance`)
 - [ ] Collection time recommendations
-- [ ] Donation analytics
+- [x] Donation analytics (`feat: add donation analytics`)
 - [ ] Improved validation and error handling
 - [x] Charity verification by an administrator, with an audit log (`feat: add charity verification`)
 - [ ] Remaining admin views: users, businesses, reported listings
