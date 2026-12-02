@@ -388,3 +388,33 @@ export interface Notifications {
   unread_count: number;
   notifications: AppNotification[];
 }
+
+export interface OutcomeGroup {
+  name: string;
+  listed: number;
+  settled: number;
+  collected: number;
+}
+
+export interface DonationAnalytics {
+  as_of: string;
+  since: string | null;
+  listed: number;
+  outcomes: Record<
+    "collected" | "unclaimed" | "fell_through" | "cancelled" | "waiting" | "held",
+    number
+  >;
+  settled: number;
+  collection_rate: number | null;
+  rescued: UnitTotal[];
+  rescued_value: string;
+  accepted: number;
+  median_hours_to_accept: number | null;
+  median_hours_to_collect: number | null;
+  withdrawals: number;
+  by_window: OutcomeGroup[];
+  by_category: OutcomeGroup[];
+  by_charity: { name: string; collected: number; held: number; withdrawn: number }[];
+  by_product: (OutcomeGroup & { unit: Product["unit"]; quantity_collected: string })[] | null;
+  by_city: OutcomeGroup[] | null;
+}

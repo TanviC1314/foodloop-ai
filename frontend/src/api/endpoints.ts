@@ -7,6 +7,7 @@ import type {
   Claim,
   Dashboard,
   Donation,
+  DonationAnalytics,
   DonationInput,
   Batch,
   BatchInput,
@@ -105,6 +106,16 @@ export const claimApi = {
   withdraw: (id: number) => http.post<Claim>(`/claims/${id}/withdraw`, {}).then(data),
   confirmCollection: (id: number) =>
     http.post<Claim>(`/claims/${id}/confirm-collection`).then(data),
+};
+
+/** `days` of null means all time. */
+const period = (days: number | null) => ({ params: days === null ? {} : { days } });
+
+export const analyticsApi = {
+  mine: (days: number | null) =>
+    http.get<DonationAnalytics>("/analytics/donations", period(days)).then(data),
+  platform: (days: number | null) =>
+    http.get<DonationAnalytics>("/admin/analytics/donations", period(days)).then(data),
 };
 
 export const dashboardApi = {

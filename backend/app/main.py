@@ -5,6 +5,7 @@ from sqlalchemy import text
 
 from app.api import (
     admin,
+    analytics,
     auth,
     businesses,
     charities,
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     api.include_router(donations.router, dependencies=fresh)
     api.include_router(claims.router, dependencies=fresh)
     api.include_router(dashboard.router, dependencies=fresh)
+    api.include_router(analytics.router, dependencies=fresh)
     api.include_router(sales.router)
     due = [*fresh, Depends(send_due_reminders)]
     api.include_router(notifications.router, dependencies=due)

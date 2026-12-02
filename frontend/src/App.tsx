@@ -1,7 +1,7 @@
 import { isAxiosError } from "axios";
 import { lazy, Suspense } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router";
-import { businessApi } from "./api/endpoints";
+import { analyticsApi, businessApi } from "./api/endpoints";
 import { useAuth } from "./auth/AuthContext";
 import LocationHint from "./components/LocationHint";
 import NotificationsLink from "./components/NotificationsLink";
@@ -24,6 +24,7 @@ import type { User } from "./types";
 
 // Loaded on demand: the chart library is large and only the dashboard needs it.
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 
 /** `null` means the owner has not registered a business yet. */
 const loadBusiness = () =>
@@ -50,6 +51,9 @@ function OwnerArea() {
         <nav className="flex flex-wrap gap-1">
           <NavLink to="/" end className={navClass}>
             Dashboard
+          </NavLink>
+          <NavLink to="/analytics" className={navClass}>
+            Analytics
           </NavLink>
           <NavLink to="/stock" className={navClass}>
             Stock
@@ -81,6 +85,14 @@ function OwnerArea() {
           element={
             <Suspense fallback={<p className="text-stone-500">Loading…</p>}>
               <DashboardPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <Suspense fallback={<p className="text-stone-500">Loading…</p>}>
+              <AnalyticsPage load={analyticsApi.mine} />
             </Suspense>
           }
         />
