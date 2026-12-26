@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentAdmin, DbSession
 from app.models.charity import VerificationStatus
 from app.schemas.admin import AdminCharityResponse, AuditLogResponse, RejectRequest
-from app.services import verification_service
+from app.services import audit_service, verification_service
 from app.services.verification_service import CharityCase
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -66,5 +66,5 @@ def audit_log(
             detail=entry.detail,
             created_at=entry.created_at,
         )
-        for entry in verification_service.list_log(db, limit)
+        for entry in audit_service.list_log(db, limit)
     ]

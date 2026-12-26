@@ -25,6 +25,7 @@ from app.models.donation import (
 )
 from app.models.inventory import Unit
 from app.models.notification import Notification, NotificationType
+from app.models.report import ListingReport, ReportStatus
 from app.models.user import User
 from app.services import pairing
 
@@ -108,6 +109,60 @@ def cancelled(db: Session, listing: DonationListing, charity: Charity, reason: s
         "Donation cancelled",
         f"{listing.business.name} cancelled {_food(listing)}, so please do not collect it. "
         f"Reason: {_sentence(reason)}",
+    )
+
+
+def removed_from_charity(
+    db: Session, listing: DonationListing, charity: Charity, reason: str
+) -> None:
+    _add(
+        db,
+        charity.user_id,
+        listing,
+        NotificationType.DONATION_CANCELLED,
+        "Donation removed",
+        f"{_food(listing)} from {listing.business.name} has been removed, so please do not "
+        f"collect it. Reason: {_sentence(reason)}",
+    )
+
+
+def listing_removed(db: Session, listing: DonationListing, reason: str) -> None:
+    _add(
+        db,
+        listing.business.owner_id,
+        listing,
+        NotificationType.LISTING_REMOVED,
+        "An administrator removed your listing",
+        f"{_food(listing)} is no longer offered. Reason: {_sentence(reason)}",
+    )
+
+
+def claim_removed(
+    db: Session, listing: DonationListing, charity: Charity, *, reopened: bool
+) -> None:
+    outcome = "It is available again." if reopened else "The pickup window has ended."
+    _add(
+        db,
+        listing.business.owner_id,
+        listing,
+        NotificationType.CLAIM_WITHDRAWN,
+        "A charity can no longer collect",
+        f"{charity.name} will not collect {_food(listing)}: its account has been suspended. "
+        f"{outcome}",
+    )
+
+
+def report_decided(db: Session, report: ListingReport) -> None:
+    listing = report.listing
+    verdict = "upheld" if report.status == ReportStatus.UPHELD else "not upheld"
+    _add(
+        db,
+        report.reported_by,
+        listing,
+        NotificationType.REPORT_DECIDED,
+        "Your report was reviewed",
+        f"Your report about {_food(listing)} from {listing.business.name} was {verdict}. "
+        f"{_sentence(report.resolution_note)}",
     )
 
 

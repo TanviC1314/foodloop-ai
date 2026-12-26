@@ -7,13 +7,14 @@ from app.core import clock
 from app.models.charity import Charity
 from app.models.donation import DonationRequest, RequestStatus
 from app.schemas.donation import ClaimResponse, DonationCancelRequest, ScheduleRequest
-from app.services import collection_service
+from app.schemas.moderation import ReportReceipt, ReportRequest
+from app.services import collection_service, moderation_service
 from app.services.matching import collection_slots
 
 router = APIRouter(tags=["collections"])
 
 
-def _view(claim: DonationRequest, charity: Charity) -> ClaimResponse:
+def _view(db: DbSession, claim: DonationRequest, charity: Charity) -> ClaimResponse:
     listing = claim.listing
     product = listing.batch.product
     held = claim.status == RequestStatus.ACTIVE
@@ -47,6 +48,7 @@ def _view(claim: DonationRequest, charity: Charity) -> ClaimResponse:
         first_collection_from=slots[0].start if slots else None,
         overdue=held and collection_service.is_overdue(listing),
         closing_note=claim.closing_note,
+        reported=listing.id in moderation_service.reported_listing_ids(db, charity),
     )
 
 
@@ -58,12 +60,12 @@ def _view(claim: DonationRequest, charity: Charity) -> ClaimResponse:
 def accept_donation(
     listing_id: int, db: DbSession, charity: CurrentCharity, user: CurrentCharityUser
 ) -> ClaimResponse:
-    return _view(collection_service.accept(db, charity, user, listing_id), charity)
+    return _view(db, collection_service.accept(db, charity, user, listing_id), charity)
 
 
 @router.get("/claims", response_model=list[ClaimResponse])
 def list_claims(db: DbSession, charity: CurrentCharity) -> list[ClaimResponse]:
-    return [_view(claim, charity) for claim in collection_service.list_claims(db, charity)]
+    return [_view(db, claim, charity) for claim in collection_service.list_claims(db, charity)]
 
 
 @router.post("/claims/{listing_id}/schedule", response_model=ClaimResponse)
@@ -74,7 +76,7 @@ def schedule_collection(
     charity: CurrentCharity,
     user: CurrentCharityUser,
 ) -> ClaimResponse:
-    return _view(collection_service.schedule(db, charity, user, listing_id, data), charity)
+    return _view(db, collection_service.schedule(db, charity, user, listing_id, data), charity)
 
 
 @router.post("/claims/{listing_id}/withdraw", response_model=ClaimResponse)
@@ -86,11 +88,31 @@ def withdraw_claim(
     user: CurrentCharityUser,
 ) -> ClaimResponse:
     claim = collection_service.withdraw(db, charity, user, listing_id, data.reason)
-    return _view(claim, charity)
+    return _view(db, claim, charity)
 
 
 @router.post("/claims/{listing_id}/confirm-collection", response_model=ClaimResponse)
 def confirm_collection(
     listing_id: int, db: DbSession, charity: CurrentCharity, user: CurrentCharityUser
 ) -> ClaimResponse:
-    return _view(collection_service.confirm_collection(db, charity, user, listing_id), charity)
+    claim = collection_service.confirm_collection(db, charity, user, listing_id)
+    return _view(db, claim, charity)
+
+
+@router.post(
+    "/donations/{listing_id}/report",
+    response_model=ReportReceipt,
+    status_code=status.HTTP_201_CREATED,
+)
+def report_donation(
+    listing_id: int,
+    data: ReportRequest,
+    db: DbSession,
+    charity: CurrentCharity,
+    user: CurrentCharityUser,
+) -> ReportReceipt:
+    """Tell an administrator about a problem with a listing."""
+    report = moderation_service.submit_report(
+        db, charity, user, listing_id, data.reason, data.details
+    )
+    return ReportReceipt.model_validate(report)

@@ -2,6 +2,7 @@ from fastapi import APIRouter, status
 
 from app.api.deps import CurrentBusiness, CurrentOwner, DbSession, VerifiedCharity
 from app.models.donation import DonationListing, DonationStatusHistory
+from app.models.user import UserRole
 from app.schemas.donation import (
     AvailableDonationResponse,
     AvailableDonationsResponse,
@@ -15,7 +16,12 @@ from app.schemas.donation import (
     ScorePartResponse,
     StatusChangeResponse,
 )
-from app.services import collection_service, donation_service, match_service
+from app.services import (
+    collection_service,
+    donation_service,
+    match_service,
+    moderation_service,
+)
 from app.services.matching import Match
 
 router = APIRouter(prefix="/donations", tags=["donations"])
@@ -41,6 +47,8 @@ def _actor(change: DonationStatusHistory, listing: DonationListing) -> str | Non
     """The shop's own people by name; a charity by its organisation name."""
     if change.user is None:
         return None
+    if change.user.role == UserRole.ADMIN:
+        return "FoodLoop administrator"
     for claim in listing.requests:
         if claim.charity.user_id == change.changed_by:
             return claim.charity.name
@@ -108,6 +116,7 @@ def _why(match: Match) -> dict:
 def list_available_donations(db: DbSession, charity: VerifiedCharity) -> AvailableDonationsResponse:
     """Open listings this charity can take, soonest pickup deadline first."""
     result = match_service.listings_for_charity(db, charity)
+    reported = moderation_service.reported_listing_ids(db, charity)
     return AvailableDonationsResponse(
         listings=[
             AvailableDonationResponse(
@@ -115,6 +124,7 @@ def list_available_donations(db: DbSession, charity: VerifiedCharity) -> Availab
                 business_name=listing.business.name,
                 city=listing.business.city,
                 match=MatchResponse(**_why(match)),
+                reported=listing.id in reported,
             )
             for listing, match in result.found
         ],

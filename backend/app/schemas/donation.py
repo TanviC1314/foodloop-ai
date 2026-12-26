@@ -95,6 +95,7 @@ class ClaimResponse(FoodResponse):
     first_collection_from: datetime | None
     overdue: bool
     closing_note: str | None
+    reported: bool  # by this charity
 
 
 class MatchResponse(ResponseModel):
@@ -118,6 +119,7 @@ class AvailableDonationResponse(FoodResponse):
     business_name: str
     city: str
     match: MatchResponse
+    reported: bool  # by this charity
 
 
 class AvailableDonationsResponse(UnmatchedResponse):

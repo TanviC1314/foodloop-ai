@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import BusinessRuleError, ConflictError, NotFoundError
-from app.models.audit import AuditAction, AuditLog
+from app.models.audit import AuditAction
 from app.models.charity import Charity, VerificationStatus
 from app.models.donation import DonationListing, DonationRequest, RequestStatus
 from app.models.user import User
-from app.services import collection_service, notification_service
+from app.services import audit_service, collection_service, notification_service
 
 
 @dataclass(frozen=True)
@@ -87,29 +87,6 @@ def reject(db: Session, admin: User, charity_id: int, reason: str) -> CharityCas
     return _case(db, charity)
 
 
-def list_log(db: Session, limit: int) -> list[AuditLog]:
-    return list(db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)))
-
-
-def record(
-    db: Session,
-    actor: User,
-    action: AuditAction,
-    charity: Charity,
-    detail: str,
-) -> None:
-    db.add(
-        AuditLog(
-            actor_id=actor.id,
-            action=action,
-            target_type="charity",
-            target_id=charity.id,
-            detail=detail[:600],
-            created_at=clock.now(),
-        )
-    )
-
-
 def _lock(db: Session, charity_id: int) -> Charity:
     charity = db.scalar(
         select(Charity)
@@ -134,11 +111,12 @@ def _decide(
     charity.verification_note = reason
     charity.verification_decided_at = clock.now()
     summary = f"{charity.name}, registration number {charity.registration_number or 'none'}"
-    record(
+    audit_service.record(
         db,
         admin,
         AuditAction.CHARITY_VERIFIED if verified else AuditAction.CHARITY_REJECTED,
-        charity,
+        "charity",
+        charity.id,
         f"{'Verified' if verified else 'Rejected'} {summary}"
         + (f". Reason: {reason}" if reason else ""),
     )

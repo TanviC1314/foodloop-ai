@@ -17,6 +17,8 @@ class NotificationType(StrEnum):
     DONATION_CANCELLED = "donation_cancelled"  # the business cancelled it
     CHARITY_VERIFIED = "charity_verified"  # these two concern no listing
     CHARITY_REJECTED = "charity_rejected"
+    LISTING_REMOVED = "listing_removed"  # an administrator took a shop's listing down
+    REPORT_DECIDED = "report_decided"
 
 
 class Notification(Base):

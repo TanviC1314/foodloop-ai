@@ -10,6 +10,7 @@ import pytest
 
 from app.core import clock
 from app.services import (
+    audit_service,
     donation_service,
     inventory_service,
     notification_service,
@@ -340,3 +341,100 @@ def test_two_administrators_cannot_both_decide_on_one_charity(client, register, 
     assert sorted(statuses) == [200, 409, 409]
     log = client.get("/api/v1/admin/audit-log", headers=admin).json()
     assert [entry["action"] for entry in log] == ["charity_verified"]
+
+
+def _suspend(client, admin_headers, email: str) -> int:
+    page = client.get(f"/api/v1/admin/users?q={email}", headers=admin_headers).json()
+    url = f"/api/v1/admin/users/{page['items'][0]['id']}/suspend"
+    return client.post(url, headers=admin_headers, json={"reason": "Complaints"}).status_code
+
+
+def _slow(monkeypatch, module, name: str, seconds: float = 0.5) -> None:
+    original = getattr(module, name)
+
+    def slow(*args, **kwargs):
+        time.sleep(seconds)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, slow)
+
+
+def test_a_listing_made_during_a_suspension_does_not_survive_it(
+    client, owner_with_business, admin, monkeypatch
+):
+    owner = owner_with_business()
+    batch = _donatable_batch(client, owner, 10)
+    _slow(monkeypatch, inventory_service, "apply_movement")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        made = pool.submit(
+            client.post, "/api/v1/donations", headers=owner, json=_offer(batch["id"], 3)
+        )
+        time.sleep(0.2)  # the listing is being written
+        suspended = pool.submit(_suspend, client, admin, "owner@example.com")
+
+    assert made.result().status_code == 201
+    assert suspended.result() == 200
+    [record] = client.get("/api/v1/admin/donations", headers=admin).json()["items"]
+    assert record["status"] == "cancelled"
+
+
+def test_a_claim_made_during_a_suspension_does_not_survive_it(
+    client, owner_with_business, register, admin, midday, monkeypatch
+):
+    owner = owner_with_business()
+    batch = _donatable_batch(client, owner, 10)
+    listing = client.post(
+        "/api/v1/donations", headers=owner, json=_offer(batch["id"], 3, minutes=60)
+    ).json()
+    charity = _charity(client, register, "help@example.org")
+    _slow(monkeypatch, notification_service, "accepted")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        url = f"/api/v1/donations/{listing['id']}/accept"
+        claimed = pool.submit(client.post, url, headers=charity)
+        time.sleep(0.2)
+        suspended = pool.submit(_suspend, client, admin, "help@example.org")
+
+    assert claimed.result().status_code == 201, claimed.result().text
+    assert suspended.result() == 200
+    [record] = client.get("/api/v1/admin/donations", headers=admin).json()["items"]
+    assert (record["status"], record["charity_name"]) == ("available", None)
+
+
+def test_two_administrators_cannot_suspend_each_other(client, monkeypatch):
+    first = make_admin(client, "first@example.com")
+    second = make_admin(client, "second@example.com")
+    _slow(monkeypatch, audit_service, "record")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        one = pool.submit(_suspend, client, first, "second@example.com")
+        two = pool.submit(_suspend, client, second, "first@example.com")
+
+    assert sorted([one.result(), two.result()]) == [200, 401]
+
+
+def test_a_report_is_decided_once(
+    client, owner_with_business, register, admin, midday, monkeypatch
+):
+    owner = owner_with_business()
+    batch = _donatable_batch(client, owner, 10)
+    listing = client.post(
+        "/api/v1/donations", headers=owner, json=_offer(batch["id"], 3, minutes=60)
+    ).json()
+    charity = _charity(client, register, "help@example.org")
+    report = client.post(
+        f"/api/v1/donations/{listing['id']}/report",
+        headers=charity,
+        json={"reason": "other", "details": "Wrong"},
+    ).json()
+    _slow(monkeypatch, audit_service, "record")
+
+    def decide(action: str) -> int:
+        url = f"/api/v1/admin/reports/{report['id']}/{action}"
+        return client.post(url, headers=admin, json={"reason": "Looked at it"}).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = list(pool.map(decide, ["uphold", "dismiss"]))
+
+    assert sorted(statuses) == [200, 409]

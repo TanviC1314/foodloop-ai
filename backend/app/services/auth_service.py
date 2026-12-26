@@ -35,6 +35,17 @@ def authenticate(db: Session, data: LoginRequest) -> User:
     return user
 
 
+def require_active(db: Session, user_id: int) -> None:
+    """Hold a shared lock on the account while it starts something new.
+
+    A suspension takes a conflicting lock, so it either waits for this to finish and then
+    deals with the result, or goes first and is seen here.
+    """
+    active = db.scalar(select(User.is_active).where(User.id == user_id).with_for_update(read=True))
+    if not active:
+        raise AuthenticationError("This account has been suspended")
+
+
 def create_admin(db: Session, email: str, password: str, full_name: str) -> User:
     """Administrators cannot register through the API; only an operator can make one."""
     user = User(

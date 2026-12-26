@@ -14,6 +14,7 @@ from app.api import (
     donations,
     forecasts,
     inventory,
+    moderation,
     notifications,
     products,
     sales,
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     api.include_router(claims.router, dependencies=fresh)
     api.include_router(dashboard.router, dependencies=fresh)
     api.include_router(analytics.router, dependencies=fresh)
+    api.include_router(moderation.router, dependencies=fresh)
     api.include_router(sales.router)
     due = [*fresh, Depends(send_due_reminders)]
     api.include_router(notifications.router, dependencies=due)

@@ -7,7 +7,7 @@ from app.models.audit import AuditAction
 from app.models.charity import Charity, CharityCategory, VerificationStatus
 from app.models.user import User
 from app.schemas.charity import CharityRequest
-from app.services import verification_service
+from app.services import audit_service
 
 
 def get_own_charity(db: Session, user: User) -> Charity:
@@ -45,11 +45,12 @@ def update_charity(db: Session, user: User, charity: Charity, data: CharityReque
         charity.verification_status = VerificationStatus.PENDING
         charity.verification_note = None
         charity.verification_decided_at = None
-        verification_service.record(
+        audit_service.record(
             db,
             user,
             AuditAction.CHARITY_RESUBMITTED,
-            charity,
+            "charity",
+            charity.id,
             f"Changed name or registration number while {before.value}: "
             f"{charity.name}, registration number {data.registration_number}",
         )

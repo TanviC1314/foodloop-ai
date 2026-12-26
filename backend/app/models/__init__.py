@@ -22,6 +22,7 @@ from app.models.inventory import (
     Unit,
 )
 from app.models.notification import Notification, NotificationType
+from app.models.report import ListingReport, ReportReason, ReportStatus
 from app.models.sales import Sale, SalesImport
 from app.models.user import User, UserRole
 
@@ -44,11 +45,14 @@ __all__ = [
     "ForecastStatus",
     "InventoryBatch",
     "InventoryMovement",
+    "ListingReport",
     "MovementType",
     "Notification",
     "NotificationType",
     "Product",
     "ProductCategory",
+    "ReportReason",
+    "ReportStatus",
     "RequestStatus",
     "Sale",
     "SalesImport",

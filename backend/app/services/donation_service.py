@@ -24,7 +24,7 @@ from app.models.donation import (
 from app.models.inventory import InventoryBatch, MovementType, Product, Unit
 from app.models.user import User
 from app.schemas.donation import DonationCreateRequest
-from app.services import inventory_service, notification_service, product_service
+from app.services import auth_service, inventory_service, notification_service, product_service
 
 _WHOLE_UNITS = {Unit.UNIT, Unit.PACK}
 
@@ -32,6 +32,7 @@ _WHOLE_UNITS = {Unit.UNIT, Unit.PACK}
 def create_listing(
     db: Session, business: Business, user: User, data: DonationCreateRequest
 ) -> DonationListing:
+    auth_service.require_active(db, user.id)
     product_id = db.scalar(
         select(InventoryBatch.product_id)
         .join(InventoryBatch.product)
@@ -130,7 +131,7 @@ def expire_due_listings(db: Session) -> int:
 
 def list_listings(db: Session, business: Business, limit: int = 100) -> list[DonationListing]:
     query = (
-        _with_details(select(DonationListing))
+        with_details(select(DonationListing))
         .where(DonationListing.business_id == business.id)
         .order_by(DonationListing.id.desc())
         .limit(limit)
@@ -140,7 +141,7 @@ def list_listings(db: Session, business: Business, limit: int = 100) -> list[Don
 
 def get_listing(db: Session, business: Business, listing_id: int) -> DonationListing:
     query = (
-        _with_details(select(DonationListing))
+        with_details(select(DonationListing))
         .where(DonationListing.id == listing_id, DonationListing.business_id == business.id)
         .execution_options(populate_existing=True)
     )
@@ -153,7 +154,7 @@ def get_listing(db: Session, business: Business, listing_id: int) -> DonationLis
 def list_available(db: Session) -> list[DonationListing]:
     """Open listings from every business, the most urgent first."""
     query = (
-        _with_details(select(DonationListing))
+        with_details(select(DonationListing))
         .where(
             DonationListing.status == DonationStatus.AVAILABLE,
             DonationListing.pickup_until > clock.now(),
@@ -163,7 +164,7 @@ def list_available(db: Session) -> list[DonationListing]:
     return list(db.scalars(query).unique())
 
 
-def _with_details(query: Select) -> Select:
+def with_details(query: Select) -> Select:
     return (
         query.join(DonationListing.batch)
         .join(InventoryBatch.product)

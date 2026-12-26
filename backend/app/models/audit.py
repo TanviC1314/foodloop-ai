@@ -13,6 +13,11 @@ class AuditAction(StrEnum):
     CHARITY_REJECTED = "charity_rejected"
     # A charity changed what verification rested on, so it must be checked again.
     CHARITY_RESUBMITTED = "charity_resubmitted"
+    USER_SUSPENDED = "user_suspended"
+    USER_RESTORED = "user_restored"
+    LISTING_REMOVED = "listing_removed"
+    REPORT_UPHELD = "report_upheld"
+    REPORT_DISMISSED = "report_dismissed"
 
 
 class AuditLog(Base):
