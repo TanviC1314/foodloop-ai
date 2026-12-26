@@ -15,6 +15,9 @@ checked every 30 seconds while the page is visible, and on every change of scree
 | A charity withdraws | The shop; and, if still open, the other matching charities |
 | The shop cancels a donation that a charity holds | That charity |
 | An administrator verifies or rejects a charity | That charity, with the reason if rejected ([how](verification.md)) |
+| An administrator removes a listing, or suspends its shop | The shop; and a charity holding it |
+| A charity holding a donation is suspended | The shop; and, if still open, the other matching charities |
+| A report is upheld or dismissed | The charity that reported, with the note ([how](administration.md)) |
 
 Cancelling a donation nobody has accepted sends nothing. The earlier "new donation" message
 is then shown as no longer available.

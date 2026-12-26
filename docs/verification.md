@@ -78,10 +78,11 @@ command line.
 
 ## Not covered yet
 
-- Administrators cannot manage users or businesses, deactivate accounts, or review reported
-  listings. The brief asks for these.
 - Verification is one-off. There is no expiry or periodic re-check, so a charity struck off
   the register stays verified until someone notices.
 - No document upload and no automatic lookup.
 - Administrators get no notice of new charities waiting; they open the screen to see.
-- An administrator cannot be deactivated or have a password reset from the application.
+- An administrator cannot have a password reset from the application.
+
+Suspending accounts, removing listings and reviewing reports are described under
+[administration](administration.md).

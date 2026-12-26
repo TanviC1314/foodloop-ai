@@ -29,7 +29,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [x] Donation analytics (`feat: add donation analytics`)
 - [ ] Improved validation and error handling
 - [x] Charity verification by an administrator, with an audit log (`feat: add charity verification`)
-- [ ] Remaining admin views: users, businesses, reported listings
+- [x] Remaining admin views: users, businesses, records and reported listings (`feat: add account moderation and listing reports`)
 
 ## Phase 3: production readiness
 

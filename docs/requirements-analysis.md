@@ -35,6 +35,8 @@ Every step depends on the one before it, so Phase 1 is built in that order.
 | Existing charities | Become pending when verification arrives | They were never checked |
 | Donations a charity already holds | Stay with it if verification is withdrawn | Do not strand a collector who is on the way |
 | Changing name or registration number | Needs checking again | Otherwise a verified charity could take another's name |
+| Reported listings | Stay up until an administrator decides | One mistaken report should not take food off offer |
+| Suspended accounts | Their unfinished listings are cancelled, their claims freed | Food must not wait on someone who cannot act |
 | Sales history | One row per product per day | Matches the forecasting grain and makes duplicates unambiguous |
 | Imported sales and stock | An import never changes stock | Past sales left the shelf before the current count |
 | Conflicting rows in one file | All of them are rejected | Guessing a total would corrupt demand history |

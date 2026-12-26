@@ -41,6 +41,8 @@ flowchart LR
 - Roles are checked on every route. Administrators can only be created by an operator on
   the server, and a charity sees no donations until an administrator verifies it
   ([details](verification.md)).
+- An administrator can suspend an account, which takes effect on its next request
+  ([details](administration.md)).
 - Not yet done (Phase 3): refresh tokens, rate limiting, password reset, and moving the
   web client's token out of `localStorage`.
 

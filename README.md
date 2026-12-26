@@ -33,7 +33,7 @@ expiry-dated batches and every change is recorded.
 |---|---|
 | Email sign-in with owner, charity and admin roles | Working |
 | Charity verification by an administrator, with a decision record ([how](docs/verification.md)) | Working |
-| Other admin screens: users, businesses, reported listings | Planned |
+| Admin screens for users, businesses, donation records and reported listings ([what they do](docs/administration.md)) | Working |
 | Business profile | Working |
 | Products and expiry-dated stock batches | Working |
 | Waste, corrections and removal with full movement history | Working |
@@ -187,6 +187,9 @@ dates are in the past, so stock shows as expired and the forecast as out of date
 To match by distance instead of city, save a location under **Profile** for both the
 shop and the charity.
 
+To try moderation, choose **Report a problem** on a listing as the charity, then decide it
+under **Reports** as the administrator.
+
 ## Local development
 
 Start only the database:
@@ -300,7 +303,13 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET /admin/analytics/donations?days=` | The same across the platform (administrators) |
 | `GET /admin/charities?status=` | Charities and their verification state (administrators) |
 | `POST /admin/charities/{id}/verify`, `/reject` | An administrator's decision (`reject` needs a reason) |
-| `GET /admin/audit-log` | Record of those decisions |
+| `GET /admin/audit-log` | Record of administrators' decisions |
+| `POST /donations/{id}/report` | A charity reports a listing |
+| `GET /admin/summary` | Counts of charities and reports waiting |
+| `GET /admin/users`, `POST /admin/users/{id}/suspend`, `/restore` | Accounts (`suspend` needs a reason) |
+| `GET /admin/businesses` | Shops with their listing counts |
+| `GET /admin/donations`, `POST /admin/donations/{id}/remove` | Every listing with its history; take one down |
+| `GET /admin/reports`, `POST /admin/reports/{id}/uphold`, `/dismiss` | Review reports |
 | `GET /notifications`, `GET /notifications/unread-count` | The user's own messages |
 | `POST /notifications/{id}/read`, `/notifications/read-all` | Mark as read |
 | `GET /health` | API and database check |
@@ -330,6 +339,10 @@ figures are made up.
 
 ![A charity's notifications, including a reminder and a cancellation](docs/screenshots/notifications.jpg)
 
+### Reported listings
+
+![An administrator reviewing a food safety report](docs/screenshots/admin-reports.jpg)
+
 ### Forecast methods compared
 
 ![Each method's error for one product, with the one in use marked](docs/screenshots/forecast-models.jpg)
@@ -346,8 +359,10 @@ Not recorded yet.
   against addresses. Without a location on both sides, matching falls back to city names
   ([details](docs/matching.md)).
 - **Verification is only as good as the administrator's check.** The software compares
-  nothing with an official register, never re-checks, and an administrator has no way to
-  manage users, businesses or reported listings yet ([details](docs/verification.md)).
+  nothing with an official register and never re-checks
+  ([details](docs/verification.md)).
+- A reported listing stays on offer until an administrator decides, and nothing alerts
+  them that a report has arrived ([details](docs/administration.md)).
 - A lapsed listing is closed when the application is next used, not at that exact
   moment, because there is no background scheduler yet. Accepted donations are only
   flagged as overdue and wait for a person.

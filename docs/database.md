@@ -25,7 +25,8 @@ migration exists. **Designed** means the table is planned and may still change.
 | `collection_schedules` | Agreed pickup time | Implemented |
 | `donation_status_history` | Every status change: who, when, why | Implemented |
 | `notifications` | In-app messages per user | Implemented |
-| `audit_logs` | Administrators' verification decisions, and charities' resubmissions | Implemented |
+| `audit_logs` | Administrators' decisions, and charities' resubmissions | Implemented |
+| `listing_reports` | A charity's complaint about a listing, and the decision on it | Implemented |
 
 ## ER diagram
 
@@ -58,6 +59,8 @@ erDiagram
     users ||--o{ notifications : receives
     donation_listings ||--o{ notifications : concerns
     users ||--o{ audit_logs : performs
+    donation_listings ||--o{ listing_reports : "reported in"
+    charities ||--o{ listing_reports : files
 
     users {
         int id PK
@@ -203,6 +206,19 @@ erDiagram
         string detail
         datetime created_at
     }
+    listing_reports {
+        int id PK
+        int listing_id FK
+        int charity_id FK
+        int reported_by FK
+        enum reason
+        string details
+        enum status
+        string resolution_note
+        int resolved_by FK
+        datetime resolved_at
+        datetime created_at
+    }
     notifications {
         int id PK
         int user_id FK
@@ -238,5 +254,6 @@ Tables without a column block above are specified when their migration is writte
   the batch row locked, so the same food cannot be promised twice.
 - A listing's quantity is positive and its pickup window ends after it starts.
 - A partial unique index allows at most one active claim per listing.
+- A charity can report a listing once (unique on listing and charity).
 - A collection reminder is recorded on the schedule, locked while sending, so it is sent
   once per booked time.
