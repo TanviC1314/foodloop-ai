@@ -281,6 +281,7 @@ export interface Claim extends DonatedFood {
   first_collection_from: string | null;
   overdue: boolean;
   closing_note: string | null;
+  reported: boolean;
 }
 
 export type Blocker = "city" | "distance" | "category" | "storage" | "hours";
@@ -296,6 +297,7 @@ export interface AvailableDonation extends DonatedFood {
   business_name: string;
   city: string;
   match: MatchInfo;
+  reported: boolean;
 }
 
 interface Unmatched {
@@ -370,7 +372,9 @@ export type NotificationType =
   | "claim_withdrawn"
   | "donation_cancelled"
   | "charity_verified"
-  | "charity_rejected";
+  | "charity_rejected"
+  | "listing_removed"
+  | "report_decided";
 
 /** Named so as not to hide the browser's own `Notification`. */
 export interface AppNotification {
@@ -417,4 +421,85 @@ export interface DonationAnalytics {
   by_charity: { name: string; collected: number; held: number; withdrawn: number }[];
   by_product: (OutcomeGroup & { unit: Product["unit"]; quantity_collected: string })[] | null;
   by_city: OutcomeGroup[] | null;
+}
+
+export type ReportReason = "food_safety" | "inaccurate" | "unavailable" | "other";
+export type ReportStatus = "open" | "dismissed" | "upheld";
+
+export interface Page<T> {
+  total: number;
+  items: T[];
+}
+
+export interface AdminSummary {
+  pending_charities: number;
+  open_reports: number;
+}
+
+export interface AdminAccount {
+  id: number;
+  full_name: string;
+  email: string;
+  role: User["role"];
+  active: boolean;
+  registered_at: string;
+  organisation: string | null;
+  is_self: boolean;
+}
+
+export interface AdminBusiness {
+  id: number;
+  name: string;
+  business_type: string;
+  address: string;
+  city: string;
+  owner_id: number;
+  owner_name: string;
+  owner_email: string;
+  active: boolean;
+  registered_at: string;
+  listings: number;
+  open_listings: number;
+  collected: number;
+  open_reports: number;
+}
+
+export interface AdminListing {
+  id: number;
+  business_id: number;
+  business_name: string;
+  city: string;
+  product_name: string;
+  unit: Product["unit"];
+  quantity: string;
+  status: DonationStatus;
+  created_at: string;
+  pickup_from: string;
+  pickup_until: string;
+  notes: string | null;
+  charity_name: string | null;
+  overdue: boolean;
+  open_reports: number;
+  removable: boolean;
+  history: Donation["history"];
+}
+
+export interface AdminReport {
+  id: number;
+  status: ReportStatus;
+  reason: ReportReason;
+  details: string;
+  created_at: string;
+  charity_name: string;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  listing_id: number;
+  listing_status: DonationStatus;
+  product_name: string;
+  unit: Product["unit"];
+  quantity: string;
+  listing_notes: string | null;
+  business_name: string;
+  city: string;
+  removable: boolean;
 }

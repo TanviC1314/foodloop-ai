@@ -22,6 +22,7 @@ const loadCharity = () =>
 
 function destination({ type }: AppNotification) {
   if (type === "new_match") return { to: "/", text: "See available" };
+  if (type === "report_decided") return { to: "/", text: "See available" };
   if (type === "charity_verified") return { to: "/", text: "See available" };
   if (type === "charity_rejected") return { to: "/profile", text: "Open my profile" };
   return { to: "/collections", text: "Open my collections" };

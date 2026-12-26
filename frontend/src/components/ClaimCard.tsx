@@ -4,6 +4,7 @@ import { formatDateTime, formatUnit, label, toLocalInput } from "../format";
 import { useAction } from "../hooks";
 import type { Claim } from "../types";
 import { StatusBadge } from "./DonationRow";
+import ReportListing from "./ReportListing";
 import { Button, Card, ErrorMessage, Input } from "./ui";
 
 /** The earliest sensible time to suggest: the booked one, else the first possible. */
@@ -52,7 +53,7 @@ export default function ClaimCard({
           <StatusBadge status={status} />
         ) : (
           <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
-            {claim.request_status === "withdrawn" ? "You gave this up" : "Cancelled by the shop"}
+            {claim.request_status === "withdrawn" ? "You gave this up" : "Cancelled"}
           </span>
         )}
       </p>
@@ -121,6 +122,7 @@ export default function ClaimCard({
       <div className="mt-2">
         <ErrorMessage message={error} />
       </div>
+      <ReportListing listingId={claim.id} reported={claim.reported} />
     </Card>
   );
 }

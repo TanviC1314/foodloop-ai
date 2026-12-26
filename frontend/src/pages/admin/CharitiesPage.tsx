@@ -142,7 +142,7 @@ function CharityCard({ charity, onChanged }: { charity: AdminCharity; onChanged:
   );
 }
 
-export default function CharitiesPage() {
+export default function CharitiesPage({ onChanged }: { onChanged: () => void }) {
   const [filter, setFilter] = useState("pending");
   const load = useCallback(() => adminApi.charities(filter), [filter]);
   const { data, error, reload } = useResource(load);
@@ -167,7 +167,14 @@ export default function CharitiesPage() {
       <ErrorMessage message={error} />
       {data?.length === 0 && <p className="text-sm text-stone-500">No charities to show.</p>}
       {data?.map((charity) => (
-        <CharityCard key={charity.id} charity={charity} onChanged={() => void reload()} />
+        <CharityCard
+          key={charity.id}
+          charity={charity}
+          onChanged={() => {
+            void reload();
+            onChanged();
+          }}
+        />
       ))}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import { donationApi } from "../../api/endpoints";
 import LocationHint from "../../components/LocationHint";
+import ReportListing from "../../components/ReportListing";
 import { Button, Card, ErrorMessage } from "../../components/ui";
 import { formatDateTime, formatUnit, label } from "../../format";
 import { useAction, useResource } from "../../hooks";
@@ -72,6 +73,7 @@ export default function AvailableDonationsPage({ located }: { located: boolean }
           <Button className="mt-3" disabled={action.busy} onClick={() => accept(donation)}>
             Accept
           </Button>
+          <ReportListing listingId={donation.id} reported={donation.reported} />
         </Card>
       ))}
       {!!data?.not_matched_count && (

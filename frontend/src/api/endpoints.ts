@@ -1,5 +1,13 @@
 import type {
+  AdminAccount,
+  AdminBusiness,
   AdminCharity,
+  AdminListing,
+  AdminReport,
+  AdminSummary,
+  DonationStatus,
+  Page,
+  ReportReason,
   AuditEntry,
   AvailableDonations,
   Charity,
@@ -88,6 +96,8 @@ export const charityApi = {
 };
 
 export const donationApi = {
+  report: (id: number, reason: ReportReason, details: string) =>
+    http.post(`/donations/${id}/report`, { reason, details }),
   list: () => http.get<Donation[]>("/donations").then(data),
   create: (body: DonationInput) => http.post<Donation>("/donations", body).then(data),
   cancel: (id: number, reason?: string) =>
@@ -148,4 +158,25 @@ export const adminApi = {
   reject: (id: number, reason: string) =>
     http.post<AdminCharity>(`/admin/charities/${id}/reject`, { reason }).then(data),
   auditLog: () => http.get<AuditEntry[]>("/admin/audit-log").then(data),
+  summary: () => http.get<AdminSummary>("/admin/summary").then(data),
+  users: (params: { role?: string; q?: string; limit: number; offset: number }) =>
+    http.get<Page<AdminAccount>>("/admin/users", { params }).then(data),
+  suspend: (id: number, reason: string) => http.post(`/admin/users/${id}/suspend`, { reason }),
+  restore: (id: number) => http.post(`/admin/users/${id}/restore`),
+  businesses: (params: { q?: string; limit: number; offset: number }) =>
+    http.get<Page<AdminBusiness>>("/admin/businesses", { params }).then(data),
+  donations: (params: {
+    status?: DonationStatus;
+    business_id?: number;
+    limit: number;
+    offset: number;
+  }) => http.get<Page<AdminListing>>("/admin/donations", { params }).then(data),
+  removeDonation: (id: number, reason: string) =>
+    http.post(`/admin/donations/${id}/remove`, { reason }),
+  reports: (status: string) =>
+    http
+      .get<AdminReport[]>("/admin/reports", { params: status === "all" ? {} : { status } })
+      .then(data),
+  uphold: (id: number, reason: string) => http.post(`/admin/reports/${id}/uphold`, { reason }),
+  dismiss: (id: number, reason: string) => http.post(`/admin/reports/${id}/dismiss`, { reason }),
 };
