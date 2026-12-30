@@ -1,10 +1,13 @@
 """Administrator screens for accounts, businesses, donation records and reports."""
 
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from sqlalchemy import text
 
 from app.api.deps import CurrentAdmin, DbSession
+from app.core.metrics import metrics
 from app.models.donation import ACTIVE_STATUSES, DonationListing, DonationStatus, RequestStatus
 from app.models.report import ListingReport, ReportStatus
 from app.models.user import User, UserRole
@@ -19,6 +22,7 @@ from app.schemas.moderation import (
     ListingPage,
     ReasonRequest,
     SummaryResponse,
+    SystemResponse,
 )
 from app.services import admin_service, collection_service, moderation_service
 from app.services.admin_service import Account
@@ -48,6 +52,15 @@ def _account(account: Account, admin: User) -> AccountResponse:
 def summary(db: DbSession, admin: CurrentAdmin) -> SummaryResponse:
     pending, reports = admin_service.waiting(db)
     return SummaryResponse(pending_charities=pending, open_reports=reports)
+
+
+@router.get("/system", response_model=SystemResponse)
+def system_status(db: DbSession, admin: CurrentAdmin) -> SystemResponse:
+    """Traffic, failures and timings, counted in memory by this process."""
+    started = time.perf_counter()
+    db.execute(text("SELECT 1"))
+    database_ms = round((time.perf_counter() - started) * 1000, 1)
+    return SystemResponse(**metrics.snapshot(), database_ms=database_ms)
 
 
 @router.get("/users", response_model=AccountPage)

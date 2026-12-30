@@ -21,6 +21,8 @@ from app.api import (
 )
 from app.api.deps import DbSession, release_expired_donations, send_due_reminders
 from app.api.errors import add_error_handlers
+from app.api.request_log import add_request_log
+from app.core import logs
 from app.core.config import get_settings
 
 API_PREFIX = "/api/v1"
@@ -38,9 +40,12 @@ def create_app() -> FastAPI:
         allow_origins=get_settings().cors_origin_list,
         allow_methods=["*"],
         allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["X-Request-ID"],
     )
 
     add_error_handlers(app)
+    logs.configure(get_settings().log_level)
+    add_request_log(app)
 
     api = APIRouter(prefix=API_PREFIX)
 

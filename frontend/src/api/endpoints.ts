@@ -9,6 +9,7 @@ import type {
   Page,
   ReportReason,
   SuggestedTimes,
+  SystemStatus,
   AuditEntry,
   AvailableDonations,
   Charity,
@@ -163,6 +164,7 @@ export const adminApi = {
     http.post<AdminCharity>(`/admin/charities/${id}/reject`, { reason }).then(data),
   auditLog: () => http.get<AuditEntry[]>("/admin/audit-log").then(data),
   summary: () => http.get<AdminSummary>("/admin/summary").then(data),
+  system: () => http.get<SystemStatus>("/admin/system").then(data),
   users: (params: { role?: string; q?: string; limit: number; offset: number }) =>
     http.get<Page<AdminAccount>>("/admin/users", { params }).then(data),
   suspend: (id: number, reason: string) => http.post(`/admin/users/${id}/suspend`, { reason }),

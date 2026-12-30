@@ -52,6 +52,7 @@ expiry-dated batches and every change is recorded.
 | Donation analytics by period, for a shop and for the administrator ([definitions](docs/analytics.md)) | Working |
 | In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
 | Suggested collection times, each with its reason ([rules](docs/workflow.md#suggested-collection-times)) | Working |
+| Structured request logs and a system status screen ([what is logged](docs/monitoring.md)) | Working |
 | Email notifications | Planned |
 | Automated checks on every push and pull request ([what runs](docs/ci.md)) | Working |
 
@@ -312,6 +313,7 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /admin/charities/{id}/verify`, `/reject` | An administrator's decision (`reject` needs a reason) |
 | `GET /admin/audit-log` | Record of administrators' decisions |
 | `POST /donations/{id}/report` | A charity reports a listing |
+| `GET /admin/system` | Traffic, errors and timings since the last start |
 | `GET /admin/summary` | Counts of charities and reports waiting |
 | `GET /admin/users`, `POST /admin/users/{id}/suspend`, `/restore` | Accounts (`suspend` needs a reason) |
 | `GET /admin/businesses` | Shops with their listing counts |

@@ -509,3 +509,13 @@ export interface SuggestedTimes {
   suggestions: { at: string; reason: string }[];
   note: string | null;
 }
+
+export interface SystemStatus {
+  started_at: string;
+  requests: number;
+  by_status: Record<string, number>;
+  median_ms: number | null;
+  p95_ms: number | null;
+  failing_routes: { route: string; failures: number }[];
+  database_ms: number;
+}

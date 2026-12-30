@@ -119,3 +119,20 @@ class AdminReportResponse(ResponseModel):
 class SummaryResponse(ResponseModel):
     pending_charities: int
     open_reports: int
+
+
+class RouteFailures(ResponseModel):
+    route: str
+    failures: int
+
+
+class SystemResponse(ResponseModel):
+    """What this server process has done since it started."""
+
+    started_at: datetime
+    requests: int
+    by_status: dict[str, int]
+    median_ms: float | None
+    p95_ms: float | None
+    failing_routes: list[RouteFailures]
+    database_ms: float

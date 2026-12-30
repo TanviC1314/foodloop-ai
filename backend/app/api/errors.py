@@ -31,8 +31,10 @@ def add_error_handlers(app: FastAPI) -> None:
 
     # The three below are the database refusing something the checks above did not foresee.
     # Only the kind of failure is logged: the message can contain what the user typed.
+    # OverflowError is how SQLite, used by the quick tests, refuses a huge number.
+    @app.exception_handler(OverflowError)
     @app.exception_handler(DataError)
-    def unstorable(request: Request, error: DataError) -> JSONResponse:
+    def unstorable(request: Request, error: Exception) -> JSONResponse:
         _note(request, error)
         return JSONResponse(
             {"detail": "A number is out of range, or some text cannot be stored"},

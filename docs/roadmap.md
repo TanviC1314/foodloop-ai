@@ -34,7 +34,9 @@ Boxes are ticked only when the work is implemented and tested.
 ## Phase 3: production readiness
 
 - [x] CI with GitHub Actions (`ci: run checks on GitHub Actions`; [what runs](ci.md))
-- [ ] Authentication hardening, logging and monitoring, performance
+- [x] Logging and monitoring (`feat: add request logging and a system screen`; [what is logged](monitoring.md))
+- [ ] Authentication hardening
+- [ ] Performance
 - [ ] Cloud deployment
 - [ ] Pilot with a real shop or charity
 - [ ] Documented limitations: kept up to date as features land

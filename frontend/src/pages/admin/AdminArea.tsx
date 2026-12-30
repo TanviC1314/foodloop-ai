@@ -8,6 +8,7 @@ import BusinessesPage from "./BusinessesPage";
 import CharitiesPage from "./CharitiesPage";
 import RecordsPage from "./RecordsPage";
 import ReportsPage from "./ReportsPage";
+import SystemPage from "./SystemPage";
 import UsersPage from "./UsersPage";
 
 // Loaded on demand, with the chart library.
@@ -57,6 +58,9 @@ export default function AdminArea() {
           <NavLink to="/activity" className={navClass}>
             Activity
           </NavLink>
+          <NavLink to="/system" className={navClass}>
+            System
+          </NavLink>
         </nav>
       </div>
       <Routes>
@@ -75,6 +79,7 @@ export default function AdminArea() {
           }
         />
         <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/system" element={<SystemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
