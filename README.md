@@ -51,6 +51,7 @@ expiry-dated batches and every change is recorded.
 | Dashboard from database records ([definitions](docs/dashboard.md)) | Working |
 | Donation analytics by period, for a shop and for the administrator ([definitions](docs/analytics.md)) | Working |
 | In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
+| Suggested collection times, each with its reason ([rules](docs/workflow.md#suggested-collection-times)) | Working |
 | Email notifications | Planned |
 | Automated checks on every push and pull request ([what runs](docs/ci.md)) | Working |
 
@@ -298,6 +299,7 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `GET /claims` | A charity's current and past claims |
 | `POST /claims/{id}/schedule`, `/withdraw`, `/confirm-collection` | The charity's next steps (`id` is the listing) |
 | `POST /donations/{id}/mark-collected`, `/complete` | The shop's confirmations |
+| `GET /claims/{id}/suggested-times` | When the charity might collect, and why |
 | `GET /dashboard` | All dashboard figures for the shop |
 | `GET /analytics/donations?days=` | What became of the shop's listings; leave `days` out for all time |
 | `GET /admin/analytics/donations?days=` | The same across the platform (administrators) |

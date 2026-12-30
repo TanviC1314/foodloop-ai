@@ -503,3 +503,8 @@ export interface AdminReport {
   city: string;
   removable: boolean;
 }
+
+export interface SuggestedTimes {
+  suggestions: { at: string; reason: string }[];
+  note: string | null;
+}

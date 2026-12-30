@@ -8,6 +8,7 @@ import type {
   DonationStatus,
   Page,
   ReportReason,
+  SuggestedTimes,
   AuditEntry,
   AvailableDonations,
   Charity,
@@ -111,6 +112,8 @@ export const donationApi = {
 
 export const claimApi = {
   list: () => http.get<Claim[]>("/claims").then(data),
+  suggestedTimes: (id: number) =>
+    http.get<SuggestedTimes>(`/claims/${id}/suggested-times`).then(data),
   schedule: (id: number, scheduled_at: string, collector_name: string) =>
     http.post<Claim>(`/claims/${id}/schedule`, { scheduled_at, collector_name }).then(data),
   withdraw: (id: number) => http.post<Claim>(`/claims/${id}/withdraw`, {}).then(data),

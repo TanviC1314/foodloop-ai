@@ -25,7 +25,7 @@ Boxes are ticked only when the work is implemented and tested.
 - [ ] Correct forecasts for days when stock sold out
 - [ ] More advanced donation matching
 - [x] Geolocation and distance calculations (`feat: match charities by distance`)
-- [ ] Collection time recommendations
+- [x] Collection time recommendations (`feat: suggest collection times`)
 - [x] Donation analytics (`feat: add donation analytics`)
 - [ ] Improved validation and error handling
 - [x] Charity verification by an administrator, with an audit log (`feat: add charity verification`)

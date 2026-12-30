@@ -6,7 +6,12 @@ from app.api.deps import CurrentCharity, CurrentCharityUser, DbSession
 from app.core import clock
 from app.models.charity import Charity
 from app.models.donation import DonationRequest, RequestStatus
-from app.schemas.donation import ClaimResponse, DonationCancelRequest, ScheduleRequest
+from app.schemas.donation import (
+    ClaimResponse,
+    DonationCancelRequest,
+    ScheduleRequest,
+    SuggestedTimesResponse,
+)
 from app.schemas.moderation import ReportReceipt, ReportRequest
 from app.services import collection_service, moderation_service
 from app.services.matching import collection_slots
@@ -66,6 +71,15 @@ def accept_donation(
 @router.get("/claims", response_model=list[ClaimResponse])
 def list_claims(db: DbSession, charity: CurrentCharity) -> list[ClaimResponse]:
     return [_view(db, claim, charity) for claim in collection_service.list_claims(db, charity)]
+
+
+@router.get("/claims/{listing_id}/suggested-times", response_model=SuggestedTimesResponse)
+def suggested_times(
+    listing_id: int, db: DbSession, charity: CurrentCharity
+) -> SuggestedTimesResponse:
+    """Up to three collection times, each with its reason."""
+    advice = collection_service.suggested_times(db, charity, listing_id)
+    return SuggestedTimesResponse.model_validate(advice)
 
 
 @router.post("/claims/{listing_id}/schedule", response_model=ClaimResponse)

@@ -53,3 +53,23 @@ active claim per listing.
 
 Every status change is stored with its time and the user who made it; automatic expiry has
 no user. Claims that were given up or cancelled are kept.
+
+## Suggested collection times
+
+For a donation a charity holds, `GET /claims/{id}/suggested-times` offers up to three times,
+each with its reason. Choosing one only fills in the form.
+
+In order of preference:
+
+1. the time of a collection already booked **at the same shop**, so one trip covers both;
+2. the soonest time that leaves **30 minutes** to get there (said plainly if it is within
+   30 minutes of the last moment);
+3. a later time the same day, if three hours or more remain, and the first time on later days.
+
+Every suggestion is inside the pickup window and the charity's collection hours, is rounded
+to a quarter hour, and is on a day below the charity's daily limit. If none can be made, the
+reason is given.
+
+These are fixed rules, not a prediction. They know nothing of traffic, travel time or who is
+available, and do not group collections from different shops that happen to be near each
+other.

@@ -98,6 +98,16 @@ class ClaimResponse(FoodResponse):
     reported: bool  # by this charity
 
 
+class SuggestedTime(ResponseModel):
+    at: datetime
+    reason: str
+
+
+class SuggestedTimesResponse(ResponseModel):
+    suggestions: list[SuggestedTime]
+    note: str | None  # why there are none
+
+
 class MatchResponse(ResponseModel):
     """Why a listing and a charity fit, and when collection could first happen."""
 

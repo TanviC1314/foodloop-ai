@@ -5,6 +5,7 @@ import { useAction } from "../hooks";
 import type { Claim } from "../types";
 import { StatusBadge } from "./DonationRow";
 import ReportListing from "./ReportListing";
+import SuggestedTimes from "./SuggestedTimes";
 import { Button, Card, ErrorMessage, Input } from "./ui";
 
 /** The earliest sensible time to suggest: the booked one, else the first possible. */
@@ -82,6 +83,9 @@ export default function ClaimCard({
         </p>
       )}
 
+      {open && !claim.overdue && (
+        <SuggestedTimes listingId={claim.id} chosen={when} onChoose={setWhen} />
+      )}
       {open && !claim.overdue && (
         <form onSubmit={book} className="mt-3 grid items-end gap-3 sm:grid-cols-3">
           <Input

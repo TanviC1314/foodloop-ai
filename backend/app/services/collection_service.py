@@ -31,11 +31,12 @@ from app.schemas.donation import ScheduleRequest
 from app.services import (
     auth_service,
     charity_service,
+    collection_times,
     donation_service,
     notification_service,
     pairing,
 )
-from app.services.matching import Blocker
+from app.services.matching import Blocker, collection_slots
 
 # A time picked "now" is slightly in the past by the time it arrives.
 CLOCK_TOLERANCE = timedelta(minutes=5)
@@ -227,6 +228,40 @@ def _collect(db: Session, listing: DonationListing, user: User) -> None:
         raise BusinessRuleError("The pickup window has not started yet")
     donation_service.record_status(db, listing, DonationStatus.COLLECTED, user.id)
     db.commit()
+
+
+def suggested_times(db: Session, charity: Charity, listing_id: int) -> collection_times.Advice:
+    """When the charity might collect something it holds."""
+    claim = get_claim(db, charity, listing_id)
+    listing = claim.listing
+    if claim.status != RequestStatus.ACTIVE or listing.status not in HELD:
+        raise ConflictError("This donation is no longer waiting to be collected")
+    others = db.execute(
+        select(CollectionSchedule.scheduled_at, DonationListing.business_id)
+        .join(DonationRequest, DonationRequest.id == CollectionSchedule.request_id)
+        .join(DonationListing, DonationListing.id == DonationRequest.listing_id)
+        .where(
+            DonationRequest.charity_id == charity.id,
+            DonationRequest.status == RequestStatus.ACTIVE,
+            DonationRequest.id != claim.id,
+            DonationListing.status.in_(_BOOKED),
+            CollectionSchedule.scheduled_at >= clock.now() - timedelta(days=1),
+        )
+    ).all()
+    slots = collection_slots(
+        max(listing.pickup_from, clock.now()),
+        listing.pickup_until,
+        charity.collect_from,
+        charity.collect_until,
+        clock.zone(),
+    )
+    bookings = [
+        collection_times.Booking(at, business_id == listing.business_id)
+        for at, business_id in others
+    ]
+    return collection_times.suggest(
+        slots, clock.now(), bookings, charity.max_collections_per_day, clock.zone()
+    )
 
 
 def _check_capacity(db: Session, charity: Charity, claim: DonationRequest, day) -> None:
