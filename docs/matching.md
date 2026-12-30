@@ -18,6 +18,14 @@ fails any of these is not a match. Each failure is reported.
 Collection hours are local times in the installation's timezone. Only the next 14 days of
 a longer pickup window are considered.
 
+There is one more requirement:
+
+| Requirement | Rule |
+|---|---|
+| Daily limit | On at least one day it could collect, the charity has booked fewer collections than it can make |
+
+Donations accepted but not yet given a time do not count towards a day's limit.
+
 ## Distance
 
 Shops and charities may save a location (latitude and longitude). Each charity sets the
@@ -53,10 +61,20 @@ Eligible charities are ranked out of 100.
 
 | Part | Points | Meaning |
 |---|---:|---|
-| Collection hours | 45 | Share of the pickup window the charity could collect in |
+| Collection hours | 35 | Share of the pickup window the charity could collect in |
 | Distance | 25 | Full marks next door, falling evenly to none at 20 km. 12 if unknown |
-| How soon | 20 | Less waiting before the first possible collection scores more |
-| Capacity | 10 | Collections a day the charity can make, full marks at 10 |
+| How soon | 15 | Less waiting before the first possible collection scores more |
+| Free capacity | 10 | Collections still free on that day, full marks at 10 |
+| Follow-through | 10 | Of claims in the last 90 days, the share collected rather than given up |
+| Sharing round | 5 | Fewer donations taken on in the last 30 days, from any shop; none at 10 or more |
+
+**Follow-through** assumes one collection and one withdrawal before counting, so a new
+charity starts at 5 and a single mishap does not ruin its standing. Claims ended by someone
+else (a cancelled listing, a suspension) are not counted. The shop sees the points, not the
+numbers behind them.
+
+The score only orders the shop's list and is recorded on a claim. It does not decide who is
+told of a listing or who can accept it first.
 
 The distance scale is the same for everyone, whatever their travel limit. An unknown
 distance earns a middle value, so a charity without a location can rank above one that is
@@ -80,6 +98,7 @@ donation already accepted is not affected: nearness is settled on accepting.
 
 - **Travel time and roads.** Only straight-line distance.
 - **Quantity.** Charities do not state how much they can carry.
-- **Daily capacity** affects the score here. The limit itself is enforced when a
-  collection is [scheduled](workflow.md).
+- **Learning from outcomes.** The history parts are fixed rules, and have not been tested
+  against real behaviour. The daily limit is also enforced when a collection is
+  [scheduled](workflow.md).
 - **Dietary requirements** beyond the food categories a charity accepts.

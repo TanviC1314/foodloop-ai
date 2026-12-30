@@ -285,7 +285,7 @@ export interface Claim extends DonatedFood {
   reported: boolean;
 }
 
-export type Blocker = "city" | "distance" | "category" | "storage" | "hours";
+export type Blocker = "city" | "distance" | "category" | "storage" | "hours" | "booked";
 
 export interface MatchInfo {
   reasons: string[];

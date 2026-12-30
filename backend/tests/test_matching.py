@@ -7,6 +7,7 @@ import pytest
 from app.models.inventory import ProductCategory, StorageRequirement
 from app.services.matching import (
     Blocker,
+    History,
     Offer,
     Partner,
     Point,
@@ -50,12 +51,14 @@ def test_a_suitable_partner_is_scored_with_its_parts_and_reasons():
     assert result.eligible
     # Open 12:00-17:00 of an 8 hour window, starting at once, half of full capacity.
     assert [(p.label, p.points) for p in result.score_parts] == [
-        ("Collection hours", 28),
+        ("Collection hours", 22),
         ("Distance unknown", 12),
-        ("How soon", 20),
-        ("Capacity", 5),
+        ("How soon", 15),
+        ("Free capacity", 5),
+        ("Follow-through", 5),
+        ("Sharing round", 5),
     ]
-    assert result.score == 65
+    assert result.score == 64
     assert (result.first_slot.start, result.first_slot.end) == (at(12), at(17))
     assert result.reasons == (
         "Accepts bakery food",
@@ -114,7 +117,7 @@ def test_a_later_collector_scores_lower_than_one_who_can_come_now():
 
 def test_capacity_points_stop_growing_at_the_ceiling():
     big = match(partner=replace(PARTNER, max_collections_per_day=100))
-    assert big.score_parts[-1].points == 10
+    assert parts(big)["Free capacity"] == 10
 
 
 def test_a_window_over_several_days_uses_each_days_hours():
@@ -141,7 +144,7 @@ def test_a_very_long_window_is_only_considered_two_weeks_ahead():
     result = match(replace(OFFER, pickup_until=datetime(2028, 1, 1, tzinfo=UTC)))
 
     assert result.eligible
-    assert result.score_parts[0].points == 15  # 8 of every 24 hours
+    assert result.score_parts[0].points == 12  # 8 of every 24 hours, out of 35
 
 
 # Central Leeds, and points due north of it: one degree of latitude is about 111.2 km.
@@ -199,3 +202,47 @@ def test_without_both_locations_the_city_rule_applies(missing):
     assert result.distance_km is None
     assert result.score_parts[1].label == "Distance unknown"
     assert match(offer, replace(far, city="York")).blockers == (Blocker.CITY,)
+
+
+def parts(result) -> dict[str, int]:
+    return {part.label: part.points for part in result.score_parts}
+
+
+def matched(history: History, partner=PARTNER):
+    return assess(OFFER, partner, at(12), LONDON, history)
+
+
+def test_a_charity_at_its_limit_that_day_is_not_a_match():
+    result = matched(History(booked={at(12).date(): 5}))
+
+    assert result.blockers == (Blocker.BOOKED,)
+
+
+def test_a_full_day_is_passed_over_for_a_later_one():
+    offer = replace(OFFER, pickup_until=at(20, day=11))
+
+    result = assess(offer, PARTNER, at(12), LONDON, History(booked={at(12).date(): 5}))
+
+    assert result.eligible
+    assert result.first_slot.start == at(9, day=11)
+
+
+def test_bookings_that_day_leave_less_room():
+    busy = matched(History(booked={at(12).date(): 3}))
+
+    assert parts(busy)["Free capacity"] == 2
+    assert "3 already booked that day" in busy.reasons[-1]
+
+
+def test_collecting_what_it_accepts_counts_for_and_giving_up_against():
+    reliable = matched(History(collected=8))
+    unreliable = matched(History(withdrawn=8))
+
+    assert parts(reliable)["Follow-through"] == 9
+    assert parts(unreliable)["Follow-through"] == 1
+    assert reliable.score > matched(History()).score > unreliable.score
+
+
+def test_a_charity_given_little_lately_ranks_above_one_given_much():
+    assert parts(matched(History(recent=0)))["Sharing round"] == 5
+    assert parts(matched(History(recent=25)))["Sharing round"] == 0

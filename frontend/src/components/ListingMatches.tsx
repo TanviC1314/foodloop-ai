@@ -11,6 +11,7 @@ const shopWording: Record<Blocker, string> = {
   category: "do not accept this kind of food",
   storage: "cannot store it",
   hours: "cannot collect within your pickup window",
+  booked: "are fully booked",
 };
 
 /** Ranked charities for one open listing, and why the others were left out. */

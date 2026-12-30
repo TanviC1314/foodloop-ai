@@ -34,8 +34,11 @@ def charities_for_listing(db: Session, business: Business, listing_id: int) -> M
     listing = donation_service.get_listing(db, business, listing_id)
     if listing.status != DonationStatus.AVAILABLE:
         raise ConflictError(f"A listing that is {listing.status.value} has no matches")
+    charities = pairing.active_charities(db)
+    histories = pairing.histories(db, charities)
     result = _collect(
-        (charity, pairing.assess_pair(listing, charity)) for charity in pairing.active_charities(db)
+        (charity, pairing.assess_pair(listing, charity, histories[charity.id]))
+        for charity in charities
     )
     result.found.sort(key=lambda pair: -pair[1].score)  # stable: ties stay in name order
     return result
@@ -43,8 +46,9 @@ def charities_for_listing(db: Session, business: Business, listing_id: int) -> M
 
 def listings_for_charity(db: Session, charity: Charity) -> Matches[DonationListing]:
     """Open listings this charity can take, the most urgent first."""
+    history = pairing.history_of(db, charity)
     return _collect(
-        (listing, pairing.assess_pair(listing, charity))
+        (listing, pairing.assess_pair(listing, charity, history))
         for listing in donation_service.list_available(db)
     )
 

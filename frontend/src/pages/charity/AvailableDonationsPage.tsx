@@ -13,6 +13,7 @@ const charityWording: Record<Blocker, string> = {
   category: "a kind of food you do not accept",
   storage: "needing storage you do not have",
   hours: "outside your collection hours",
+  booked: "on days you are fully booked",
 };
 
 export default function AvailableDonationsPage({ located }: { located: boolean }) {

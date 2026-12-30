@@ -43,10 +43,12 @@ def listing_opened(
         f"{_food(listing)} from {listing.business.name}, {listing.business.city}. "
         f"Pickup ends {_when(listing.pickup_until)}."
     )
-    for charity in pairing.active_charities(db):
+    charities = pairing.active_charities(db)
+    histories = pairing.histories(db, charities)
+    for charity in charities:
         if withdrawn_by and charity.id == withdrawn_by.id:
             continue
-        if pairing.assess_pair(listing, charity).eligible:
+        if pairing.assess_pair(listing, charity, histories[charity.id]).eligible:
             _add(db, charity.user_id, listing, NotificationType.NEW_MATCH, title, body)
 
 

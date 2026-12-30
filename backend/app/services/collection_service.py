@@ -53,6 +53,7 @@ _MISMATCH = {
     Blocker.CATEGORY: "you do not accept this kind of food",
     Blocker.STORAGE: "you cannot store it",
     Blocker.HOURS: "its pickup window is outside your collection hours",
+    Blocker.BOOKED: "you are at your daily limit whenever it could be collected",
 }
 
 
@@ -68,7 +69,7 @@ def accept(db: Session, charity: Charity, user: User, listing_id: int) -> Donati
         raise NotFoundError("Donation not found")
     if listing.status != DonationStatus.AVAILABLE or listing.pickup_until <= clock.now():
         raise ConflictError("This donation is no longer available")
-    match = pairing.assess_pair(listing, charity)
+    match = pairing.assess_pair(listing, charity, pairing.history_of(db, charity))
     if not match.eligible:
         raise _does_not_fit(match.blockers)
 
