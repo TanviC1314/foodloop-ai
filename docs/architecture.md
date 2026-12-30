@@ -46,6 +46,18 @@ flowchart LR
 - Not yet done (Phase 3): refresh tokens, rate limiting, password reset, and moving the
   web client's token out of `localStorage`.
 
+## Errors and bad input
+
+- Every failure answers with JSON holding `detail`: a sentence, or for invalid fields a list
+  of `loc`, `msg` and `type`. What was sent is never repeated back, so a rejected password
+  does not appear in a response.
+- Request text holding a NUL or half a surrogate pair is refused at the field.
+- If the database still refuses something, it becomes 422 (value out of range), 409
+  (conflict) or 503 (unavailable) instead of a server error. Only the kind of failure is
+  logged.
+- In the web client a screen that fails to draw offers a reload, and a server that cannot be
+  reached on return is reported without signing the user out.
+
 ## Background work
 
 There is no scheduler yet. Unclaimed, lapsed listings are closed, and their stock returned,

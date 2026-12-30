@@ -1,6 +1,5 @@
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api import (
@@ -21,8 +20,8 @@ from app.api import (
     stock_imports,
 )
 from app.api.deps import DbSession, release_expired_donations, send_due_reminders
+from app.api.errors import add_error_handlers
 from app.core.config import get_settings
-from app.core.errors import DomainError
 
 API_PREFIX = "/api/v1"
 
@@ -41,12 +40,7 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
 
-    @app.exception_handler(DomainError)
-    def handle_domain_error(_: Request, error: DomainError) -> JSONResponse:
-        headers = {"WWW-Authenticate": "Bearer"} if error.status_code == 401 else None
-        return JSONResponse(
-            {"detail": error.message}, status_code=error.status_code, headers=headers
-        )
+    add_error_handlers(app)
 
     api = APIRouter(prefix=API_PREFIX)
 

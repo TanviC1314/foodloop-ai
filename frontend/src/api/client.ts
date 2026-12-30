@@ -38,6 +38,9 @@ interface ValidationIssue {
 /** Turn any request failure into a sentence a shop owner can act on. */
 export function errorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) return "Something went wrong.";
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+    return "The server took too long to answer. Check whether it worked before trying again.";
+  }
   const detail: unknown = error.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
@@ -48,5 +51,10 @@ export function errorMessage(error: unknown): string {
       })
       .join("; ");
   }
-  return error.response ? "The server could not complete the request." : "Cannot reach the server.";
+  if (!error.response) return "Cannot reach the server.";
+  // Answered by something in front of the application, so there is no explanation to show.
+  const { status } = error.response;
+  if (status === 413) return "That file is too large.";
+  if (status >= 502 && status <= 504) return "The server is unavailable. Try again shortly.";
+  return "The server could not complete the request.";
 }
