@@ -77,7 +77,28 @@ The same forecasts against **true demand**, which only synthetic data reveals:
 \* The error of the simulator's own expected demand: random noise that no forecast can
 remove. The forecasts are already close to it. The remaining gap is mostly the negative
 bias: learning from sell-out days makes forecasts too low, which in turn can overstate
-surplus. None of the models here corrects for that.
+surplus. Marking the sold-out days corrects part of this.
+
+## Marking sold-out days
+
+The application lets a shop mark the days a product ran out. Demand on those days is
+then estimated, as the demand to expect given it was at least what sold, before any
+model sees them. Both columns are against **true demand** on the test days; the second
+also chooses the model with the marks.
+
+| Product | MAE unmarked | MAE marked | Bias unmarked | Bias marked |
+|---|---:|---:|---:|---:|
+| Butter croissant | 5.78 | 5.99 | -1.90 | -0.84 |
+| Chicken sandwich | 4.33 | 4.31 | -1.76 | -1.14 |
+| Greek yoghurt | 2.71 | 2.71 | -0.27 | -0.27 |
+| Sourdough loaf | 3.74 | 3.71 | -1.27 | -0.56 |
+| **All series** | 4.14 | 4.18 | -1.30 | -0.71 |
+
+Marked against unmarked: +0.04 ± 0.04 MAE (better in 25% of 40 series).
+
+The method was picked on ten other simulated years (seeds 101 to 110), not on the
+series above. The simulator's marks are complete and exact. A shop's will not be, so
+expect less than this.
 
 Models chosen across the 40 series: `level_profile` 21, `decaying_weekday_average` 6, `weekday_average` 5, `blend` 4, `moving_average` 3, `seasonal_naive` 1.
 
@@ -85,6 +106,8 @@ Models chosen across the 40 series: `level_profile` 21, `decaying_weekday_averag
 
 - The newer models give a **small** improvement over the original three. Most of the
   gain over a plain average comes from using the weekday at all.
+- Marking sold-out days makes forecasts much less low on average, but does not make
+  the typical daily error smaller.
 - Choosing a model per product is no better than always using the best single model:
   its value is protection. On real data the best model may differ, and the
   application measures that on each product's own sales.
@@ -102,4 +125,5 @@ Models chosen across the 40 series: `level_profile` 21, `decaying_weekday_averag
 - 40 series from one simulator say little about how much the models differ
   on a real shop. Treat gaps of a few percent as noise.
 - Holidays, weather, promotions and price changes are not model inputs.
-- Sell-outs hide demand (see the bias above); no correction is applied yet.
+- Sell-outs hide demand. The correction works only on days marked sold out, and
+  does not remove all of the bias.

@@ -18,7 +18,9 @@ from app.services.csv_common import (
 )
 
 REQUIRED_COLUMNS = ("date", "product_name", "quantity_sold")
-OPTIONAL_COLUMNS = ("unit_price",)
+OPTIONAL_COLUMNS = ("unit_price", "sold_out")
+_YES = {"yes", "y", "true", "1"}
+_NO = {"no", "n", "false", "0", ""}
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,7 @@ class SaleRow:
     sale_date: date
     quantity: Decimal
     unit_price: Decimal | None
+    sold_out: bool = False
 
 
 @dataclass(frozen=True)
@@ -58,7 +61,7 @@ def parse_sales_csv(content: bytes, products: Mapping[str, int], today: date) ->
     unique_rows, repeat_issues = resolve_repeats(
         rows,
         key=lambda r: (r.product_id, r.sale_date),
-        value=lambda r: (r.quantity, r.unit_price),
+        value=lambda r: (r.quantity, r.unit_price, r.sold_out),
         describe=lambda r: f"'{shorten(r.product_name)}' on {r.sale_date}",
         # Often a till export with one row per transaction.
         advice="Combine them into one daily total.",
@@ -96,6 +99,10 @@ def _parse_row(
     if record.get("unit_price"):
         unit_price = parse_number(record["unit_price"], "unit_price", 2, MAX_PRICE, problems)
 
+    sold_out = record.get("sold_out", "").lower()
+    if sold_out not in _YES | _NO:
+        problems.append(f"sold_out must be yes or no, not '{shorten(sold_out)}'")
+
     if problems:
         return None
-    return SaleRow(line, product_id, name, sale_date, quantity, unit_price)
+    return SaleRow(line, product_id, name, sale_date, quantity, unit_price, sold_out in _YES)

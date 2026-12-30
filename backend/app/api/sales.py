@@ -3,9 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Query, UploadFile, status
 
 from app.api.deps import CurrentBusiness, CurrentOwner, DbSession
-from app.models.sales import SalesImport
+from app.models.sales import Sale, SalesImport
 from app.schemas.imports import ImportReportResponse, ImportSummaryResponse
-from app.schemas.sales import SaleResponse
+from app.schemas.sales import SaleResponse, SaleUpdateRequest
 from app.services import sales_service
 from app.services.csv_common import MAX_BYTES
 
@@ -17,7 +17,8 @@ def import_sales(
     file: UploadFile, db: DbSession, business: CurrentBusiness, user: CurrentOwner
 ) -> SalesImport:
     """Upload a CSV with columns `date`, `product_name`, `quantity_sold` and optionally
-    `unit_price`. Valid new rows are saved; the response reports every other row."""
+    `unit_price` and `sold_out` (yes or no). Valid new rows are saved; the response reports
+    every other row."""
     # One byte over the limit is enough for the parser to reject an oversized file.
     content = file.file.read(MAX_BYTES + 1)
     return sales_service.import_sales(db, business, user, file.filename or "", content)
@@ -40,14 +41,24 @@ def list_sales(
     product_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[SaleResponse]:
-    return [
-        SaleResponse(
-            id=sale.id,
-            product_id=sale.product_id,
-            product_name=sale.product.name,
-            sale_date=sale.sale_date,
-            quantity=sale.quantity,
-            unit_price=sale.unit_price,
-        )
-        for sale in sales_service.list_sales(db, business, product_id, limit)
-    ]
+    return [_view(sale) for sale in sales_service.list_sales(db, business, product_id, limit)]
+
+
+@router.patch("/{sale_id}", response_model=SaleResponse)
+def update_sale(
+    sale_id: int, data: SaleUpdateRequest, db: DbSession, business: CurrentBusiness
+) -> SaleResponse:
+    """Mark, or unmark, a day on which the product sold out."""
+    return _view(sales_service.set_sold_out(db, business, sale_id, data.sold_out))
+
+
+def _view(sale: Sale) -> SaleResponse:
+    return SaleResponse(
+        id=sale.id,
+        product_id=sale.product_id,
+        product_name=sale.product.name,
+        sale_date=sale.sale_date,
+        quantity=sale.quantity,
+        unit_price=sale.unit_price,
+        sold_out=sale.sold_out,
+    )

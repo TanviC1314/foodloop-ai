@@ -22,7 +22,7 @@ Boxes are ticked only when the work is implemented and tested.
 
 - [x] In-app notifications and collection reminders (`feat: add in-app notifications`)
 - [x] Better forecasting models, compared and evaluated against the baselines (`feat: compare more forecasting models`)
-- [ ] Correct forecasts for days when stock sold out
+- [x] Correct forecasts for days when stock sold out (`feat: allow for sold-out days in forecasts`)
 - [ ] More advanced donation matching
 - [x] Geolocation and distance calculations (`feat: match charities by distance`)
 - [x] Collection time recommendations (`feat: suggest collection times`)

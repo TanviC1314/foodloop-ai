@@ -160,9 +160,10 @@ def _order(profile: ProductProfile, day: date, cover_days: int, on_hand: int) ->
 
 
 def write_sales_csv(simulation: Simulation, path: Path) -> None:
-    """Write only what a shop's till would know, in the application's import format."""
-    columns = ["date", "product_name", "quantity_sold", "unit_price"]
-    frame = simulation.days.sort_values(["date", "product_name"])
+    """Write only what a shop would know, in the application's import format."""
+    columns = ["date", "product_name", "quantity_sold", "unit_price", "sold_out"]
+    frame = simulation.days.sort_values(["date", "product_name"]).copy()
+    frame["sold_out"] = frame["sold_out"].map({True: "yes", False: "no"})
     frame[columns].to_csv(path, index=False, float_format="%.2f", lineterminator="\n")
 
 

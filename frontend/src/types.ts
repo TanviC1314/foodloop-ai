@@ -117,6 +117,7 @@ export interface Sale {
   sale_date: string;
   quantity: string;
   unit_price: string | null;
+  sold_out: boolean;
 }
 
 export type Action = "none" | "markdown" | "donate" | "remove" | "review";

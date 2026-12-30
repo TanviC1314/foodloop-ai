@@ -82,6 +82,7 @@ export const salesApi = {
   imports: () => http.get<ImportSummary[]>("/sales/imports").then(data),
   report: (id: number) => http.get<ImportReport>(`/sales/imports/${id}`).then(data),
   recent: () => http.get<Sale[]>("/sales?limit=50").then(data),
+  setSoldOut: (id: number, sold_out: boolean) => http.patch(`/sales/${id}`, { sold_out }),
 };
 
 export const forecastApi = {

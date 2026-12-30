@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, contains_eager
 
 from app.core import clock
+from app.core.errors import NotFoundError
 from app.models.business import Business
 from app.models.inventory import Product
 from app.models.sales import Sale, SalesImport
@@ -61,6 +62,7 @@ def import_sales(
             sale_date=row.sale_date,
             quantity=row.quantity,
             unit_price=row.unit_price,
+            sold_out=row.sold_out,
         )
         for row in new_rows
     )
@@ -91,6 +93,21 @@ def list_sales(
     if product_id is not None:
         query = query.where(Sale.product_id == product_id)
     return list(db.scalars(query))
+
+
+def set_sold_out(db: Session, business: Business, sale_id: int, sold_out: bool) -> Sale:
+    """Say whether stock ran out on a day already recorded."""
+    sale = db.scalar(
+        select(Sale)
+        .join(Sale.product)
+        .options(contains_eager(Sale.product))
+        .where(Sale.id == sale_id, Product.business_id == business.id)
+    )
+    if sale is None:
+        raise NotFoundError("Sale not found")
+    sale.sold_out = sold_out
+    db.commit()
+    return sale
 
 
 def _recorded_quantities(db: Session, rows: list[SaleRow]) -> dict[tuple, Decimal]:

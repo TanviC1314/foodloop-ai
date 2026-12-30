@@ -39,6 +39,7 @@ current today, run the generator from the `backend` folder:
 | `product_name` | yes | An existing product; case is ignored |
 | `quantity_sold` | yes | Total for that day in the product's unit; zero or more |
 | `unit_price` | no | Price charged per unit |
+| `sold_out` | no | `yes` if stock ran out that day, so more might have sold; otherwise `no` or empty |
 
 One row per product per day. A day already recorded is skipped and the saved value kept.
 Sales are history only: they do not reduce stock.

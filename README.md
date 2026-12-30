@@ -79,7 +79,9 @@ ER diagram and table-by-table status: [docs/database.md](docs/database.md).
 ## AI/ML approach
 
 1. **Cleaning:** one total per product per day; invalid rows are rejected at import. A day
-   with no record is treated as unknown, not as zero. Today is ignored until it is over.
+   with no record is treated as unknown, not as zero. Today is ignored until it is over. On a
+   day marked **sold out**, demand is estimated from similar days, since sales stopped with
+   the stock.
 2. **Forecast:** six simple, explainable methods (same-weekday average, recent level times
    weekday pattern, a weekday average that favours recent weeks, a blend of those three,
    the 28-day average and last week's value). Each is tested on the product's own recent
@@ -117,7 +119,9 @@ comes from using the weekday at all. Gradient boosting did not beat the simpler 
 was left out of the application.
 
 These numbers say nothing about accuracy for a real shop. Sell-out days also pull forecasts
-below true demand, and no method here corrects for that. Method, per-product results and
+below true demand. Marking them roughly **halves** that under-forecasting on this data (mean
+bias -1.30 to -0.71 units a day) but does **not** reduce the typical daily error (4.14 to
+4.18), and assumes every sold-out day is marked. Method, per-product results and
 limitations: [docs/model-evaluation.md](docs/model-evaluation.md).
 
 ## Setup
@@ -287,6 +291,7 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | `POST /sales/imports` | Upload a sales CSV (multipart field `file`) |
 | `GET /sales/imports`, `GET /sales/imports/{id}` | Past imports and their reports |
 | `GET /sales` | Recorded daily sales |
+| `PATCH /sales/{id}` | Mark, or unmark, a day the product sold out |
 | `POST /forecasts` | Run a forecast over 1 to 14 days |
 | `GET /forecasts/latest`, `GET /forecasts/{id}` | Saved forecast runs |
 | `POST /charities`, `GET /charities/me`, `PUT /charities/me` | Charity profile, with its registration number |
@@ -372,8 +377,9 @@ Not recorded yet.
 - Collection is confirmed by either side alone, with no code or signature.
 - On a phone, wide tables have to be scrolled sideways.
 - Forecasts use only each product's own sales, by weekday and recent level. They ignore
-  holidays, weather, promotions and price, and sell-out days make them too low.
-- Sell-outs hide demand and are not corrected for, so surplus can be overstated.
+  holidays, weather, promotions and price.
+- Sell-outs hide demand. Only days the shop marks are corrected, and only in part, so
+  surplus can still be overstated.
 - Surplus assumes stock figures are up to date at the start of the day and that the oldest
   stock sells first. Run late in the day, it counts today's demand a second time.
 - A forecast is one number per day; no uncertainty range is shown.

@@ -30,7 +30,7 @@ def run_forecast(db: Session, business: Business, user: User, horizon_days: int)
     """Forecast every product that has sales or stock, and save the result."""
     today = clock.today()
     days = [today + timedelta(days=offset) for offset in range(horizon_days)]
-    history = _sales_history(db, business, today)
+    history, sold_out = _sales_history(db, business, today)
     stock: dict[int, list[InventoryBatch]] = defaultdict(list)
     for batch in inventory_service.list_batches(db, business):
         stock[batch.product_id].append(batch)
@@ -41,7 +41,13 @@ def run_forecast(db: Session, business: Business, user: User, horizon_days: int)
     for product in product_service.list_products(db, business):
         if product.id in history or product.id in stock:
             run.forecasts.append(
-                _forecast_product(product, history.get(product.id, {}), stock[product.id], days)
+                _forecast_product(
+                    product,
+                    history.get(product.id, {}),
+                    sold_out.get(product.id, set()),
+                    stock[product.id],
+                    days,
+                )
             )
     db.add(run)
     db.commit()
@@ -76,10 +82,12 @@ def get_run(db: Session, business: Business, run_id: int) -> ForecastRun:
     return run
 
 
-def _sales_history(db: Session, business: Business, today: date) -> dict[int, dict[date, float]]:
-    """Daily sales per product. Today is left out: the day is not over."""
+def _sales_history(
+    db: Session, business: Business, today: date
+) -> tuple[dict[int, dict[date, float]], dict[int, set[date]]]:
+    """Daily sales per product, and the days each sold out. Today is left out: it is not over."""
     query = (
-        select(Sale.product_id, Sale.sale_date, Sale.quantity)
+        select(Sale.product_id, Sale.sale_date, Sale.quantity, Sale.sold_out)
         .join(Sale.product)
         .where(
             Product.business_id == business.id,
@@ -88,14 +96,18 @@ def _sales_history(db: Session, business: Business, today: date) -> dict[int, di
         )
     )
     history: dict[int, dict[date, float]] = defaultdict(dict)
-    for product_id, sale_date, quantity in db.execute(query):
+    sold_out: dict[int, set[date]] = defaultdict(set)
+    for product_id, sale_date, quantity, ran_out in db.execute(query):
         history[product_id][sale_date] = float(quantity)
-    return history
+        if ran_out:
+            sold_out[product_id].add(sale_date)
+    return history, sold_out
 
 
 def _forecast_product(
     product: Product,
     sales: dict[date, float],
+    sold_out: set[date],
     batches: list[InventoryBatch],
     days: list[date],
 ) -> Forecast:
@@ -103,7 +115,8 @@ def _forecast_product(
     series = pd.Series(
         list(sales.values()), index=pd.DatetimeIndex(list(sales.keys())), dtype=float
     )
-    result = forecast_demand(series, pd.DatetimeIndex(days))
+    capped = pd.DatetimeIndex(sorted(sold_out))
+    result = forecast_demand(series, pd.DatetimeIndex(days), capped)
     demand = None if result is None else dict(zip(days, map(float, result.daily), strict=True))
 
     outlooks = assess_batches(
@@ -122,6 +135,11 @@ def _forecast_product(
         )
     elif result.metrics is None:
         notes.append("Too little history to measure how accurate this forecast is.")
+    if result and sold_out:
+        notes.append(
+            f"{len(sold_out)} days are marked sold out: demand on them is estimated from "
+            "similar days, because sales stop when stock runs out."
+        )
     if should_order_less(outlooks):
         notes.append("Consider ordering or making less: much of this stock is predicted unsold.")
 

@@ -14,7 +14,7 @@ migration exists. **Designed** means the table is planned and may still change.
 | `inventory_movements` | Append-only stock history | Implemented |
 | `sales_imports` | One row per uploaded CSV with its error report | Implemented |
 | `stock_imports` | The same for stock files, plus the products created | Implemented |
-| `sales` | Daily quantity sold per product | Implemented |
+| `sales` | Daily quantity sold per product, and whether it sold out | Implemented |
 | `forecast_runs` | One forecast request: date and period | Implemented |
 | `forecasts` | Demand, surplus and error per product in a run | Implemented |
 | `forecast_batches` | Surplus, action and reason per stock batch | Implemented |

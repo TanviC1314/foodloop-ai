@@ -83,6 +83,16 @@ def run(with_gradient_boosting: bool = False) -> dict[str, pd.DataFrame]:
             chosen = ranked[0]
             original = next(name for name in ranked if name in ORIGINAL)
             against_demand = backtest(sales, MODELS[chosen], folds=TEST_FOLDS, target=demand)
+            # Again with the sold-out days marked, choosing and predicting as the app would.
+            sold_out = rows.index[rows.sold_out]
+            chosen_marked = next(iter(compare_models(validation, sold_out)))
+            marked = backtest(
+                sales,
+                MODELS[chosen_marked],
+                folds=TEST_FOLDS,
+                target=demand,
+                sold_out=sold_out,
+            )
             tail = rows.iloc[-TEST_DAYS:]
             chosen_rows.append(
                 {
@@ -96,6 +106,8 @@ def run(with_gradient_boosting: bool = False) -> dict[str, pd.DataFrame]:
                     "original_mae": test[original].mae,
                     "demand_mae": against_demand.mae,
                     "demand_bias": against_demand.bias,
+                    "marked_mae": marked.mae,
+                    "marked_bias": marked.bias,
                     # The simulator's own expected demand: only random noise is left.
                     "floor_mae": score(tail.demand, tail.expected_demand).mae,
                 }
@@ -244,7 +256,34 @@ def report(results: dict[str, pd.DataFrame]) -> str:
         "\\* The error of the simulator's own expected demand: random noise that no forecast can",
         "remove. The forecasts are already close to it. The remaining gap is mostly the negative",
         "bias: learning from sell-out days makes forecasts too low, which in turn can overstate",
-        "surplus. None of the models here corrects for that.",
+        "surplus. Marking the sold-out days corrects part of this.",
+        "",
+        "## Marking sold-out days",
+        "",
+        "The application lets a shop mark the days a product ran out. Demand on those days is",
+        "then estimated, as the demand to expect given it was at least what sold, before any",
+        "model sees them. Both columns are against **true demand** on the test days; the second",
+        "also chooses the model with the marks.",
+        "",
+        "| Product | MAE unmarked | MAE marked | Bias unmarked | Bias marked |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for name, row in by_product.iterrows():
+        lines.append(
+            f"| {name} | {row.demand_mae:.2f} | {row.marked_mae:.2f} | "
+            f"{row.demand_bias:+.2f} | {row.marked_bias:+.2f} |"
+        )
+    mean, error, share = paired_difference(chosen.marked_mae, chosen.demand_mae)
+    lines += [
+        f"| **All series** | {chosen.demand_mae.mean():.2f} | {chosen.marked_mae.mean():.2f} | "
+        f"{chosen.demand_bias.mean():+.2f} | {chosen.marked_bias.mean():+.2f} |",
+        "",
+        f"Marked against unmarked: {mean:+.2f} ± {error:.2f} MAE (better in {share:.0%} of "
+        f"{series_count} series).",
+        "",
+        "The method was picked on ten other simulated years (seeds 101 to 110), not on the",
+        "series above. The simulator's marks are complete and exact. A shop's will not be, so",
+        "expect less than this.",
         "",
         f"Models chosen across the {series_count} series: "
         + ", ".join(f"`{name}` {count}" for name, count in counts.items())
@@ -254,6 +293,8 @@ def report(results: dict[str, pd.DataFrame]) -> str:
         "",
         "- The newer models give a **small** improvement over the original three. Most of the",
         "  gain over a plain average comes from using the weekday at all.",
+        "- Marking sold-out days makes forecasts much less low on average, but does not make",
+        "  the typical daily error smaller.",
         "- Choosing a model per product is no better than always using the best single model:",
         "  its value is protection. On real data the best model may differ, and the",
         "  application measures that on each product's own sales.",
@@ -276,7 +317,8 @@ def report(results: dict[str, pd.DataFrame]) -> str:
         f"- {series_count} series from one simulator say little about how much the models differ",
         "  on a real shop. Treat gaps of a few percent as noise.",
         "- Holidays, weather, promotions and price changes are not model inputs.",
-        "- Sell-outs hide demand (see the bias above); no correction is applied yet.",
+        "- Sell-outs hide demand. The correction works only on days marked sold out, and",
+        "  does not remove all of the bias.",
         "",
     ]
     return "\n".join(lines)

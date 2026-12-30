@@ -1,7 +1,11 @@
 from datetime import date
 from decimal import Decimal
 
-from app.schemas.common import ResponseModel
+from app.schemas.common import RequestModel, ResponseModel
+
+
+class SaleUpdateRequest(RequestModel):
+    sold_out: bool
 
 
 class SaleResponse(ResponseModel):
@@ -11,3 +15,4 @@ class SaleResponse(ResponseModel):
     sale_date: date
     quantity: Decimal
     unit_price: Decimal | None
+    sold_out: bool
