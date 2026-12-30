@@ -404,5 +404,6 @@ Not recorded yet.
 
 ## Future improvements
 
-See [docs/roadmap.md](docs/roadmap.md): better forecasting, richer matching,
-email notifications, monitoring, deployment and a pilot with a real shop or charity.
+See [docs/roadmap.md](docs/roadmap.md). Still to do: performance work, cloud deployment and
+a pilot with a real shop or charity. Email notifications and alerting on failures are also
+not built.
