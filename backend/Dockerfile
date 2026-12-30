@@ -15,4 +15,4 @@ USER foodloop
 
 EXPOSE 8000
 # Apply pending migrations, then serve.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --forwarded-allow-ips='*'"]

@@ -69,6 +69,7 @@ erDiagram
         string full_name
         enum role
         bool is_active
+        int token_version
     }
     businesses {
         int id PK

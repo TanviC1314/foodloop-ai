@@ -46,6 +46,8 @@ export const authApi = {
     http.post<Session>("/auth/login", { email, password }).then(data),
   register: (body: { email: string; password: string; full_name: string; role: Role }) =>
     http.post<Session>("/auth/register", body).then(data),
+  changePassword: (current_password: string, new_password: string) =>
+    http.post<Session>("/auth/password", { current_password, new_password }).then(data),
   me: () => http.get<User>("/auth/me").then(data),
 };
 

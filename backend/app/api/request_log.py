@@ -64,4 +64,5 @@ def add_request_log(app: FastAPI) -> None:
             )
             logger.log(level, "request", extra={"fields": fields})
         response.headers[HEADER] = request_id
+        response.headers.setdefault("Cache-Control", "no-store")
         return response

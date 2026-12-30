@@ -30,8 +30,9 @@ def get_current_user(
 ) -> User:
     if credentials is None:
         raise AuthenticationError("Authentication required")
-    user = db.get(User, decode_access_token(credentials.credentials))
-    if user is None or not user.is_active:
+    user_id, version = decode_access_token(credentials.credentials)
+    user = db.get(User, user_id)
+    if user is None or not user.is_active or user.token_version != version:
         raise AuthenticationError("Invalid or expired token")
     request.state.user_id = user.id  # for the request log
     return user

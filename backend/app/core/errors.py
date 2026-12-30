@@ -27,3 +27,11 @@ class ConflictError(DomainError):
 
 class BusinessRuleError(DomainError):
     status_code = 422
+
+
+class TooManyAttemptsError(DomainError):
+    status_code = 429
+
+    def __init__(self, message: str, retry_after: int) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after

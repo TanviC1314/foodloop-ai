@@ -19,6 +19,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.core.database import get_db  # noqa: E402
+from app.core.throttle import limiter  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
 from app.models.charity import Charity, VerificationStatus  # noqa: E402
@@ -51,6 +52,7 @@ def client(engine) -> Iterator[TestClient]:
             yield session
 
     app.dependency_overrides[get_db] = override_db
+    limiter.reset()
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

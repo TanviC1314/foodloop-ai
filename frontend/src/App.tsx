@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios";
 import { lazy, Suspense } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import { analyticsApi, businessApi } from "./api/endpoints";
 import { useAuth } from "./auth/AuthContext";
 import LocationHint from "./components/LocationHint";
@@ -9,6 +9,7 @@ import { Button, ErrorMessage } from "./components/ui";
 import { useResource } from "./hooks";
 import { navClass } from "./navigation";
 import { useUnreadCount } from "./notifications";
+import AccountPage from "./pages/AccountPage";
 import AuthPage from "./pages/AuthPage";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import AdminArea from "./pages/admin/AdminArea";
@@ -132,20 +133,30 @@ function OwnerArea() {
 
 function SignedIn({ user }: { user: User }) {
   const { signOut } = useAuth();
+  const { pathname } = useLocation();
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4">
       <header className="flex items-center justify-between border-b border-stone-200 pb-3">
         <h1 className="text-xl font-bold text-emerald-800">FoodLoop AI</h1>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-stone-600">{user.full_name}</span>
+          <NavLink to="/account" className={navClass}>
+            Account
+          </NavLink>
           <Button variant="secondary" onClick={signOut}>
             Sign out
           </Button>
         </div>
       </header>
-      {user.role === "owner" && <OwnerArea />}
-      {user.role === "charity" && <CharityArea />}
-      {user.role === "admin" && <AdminArea />}
+      {pathname === "/account" ? (
+        <AccountPage />
+      ) : (
+        <>
+          {user.role === "owner" && <OwnerArea />}
+          {user.role === "charity" && <CharityArea />}
+          {user.role === "admin" && <AdminArea />}
+        </>
+      )}
     </div>
   );
 }

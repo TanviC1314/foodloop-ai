@@ -21,3 +21,5 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(120))
     role: Mapped[UserRole] = mapped_column(str_enum(UserRole))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # Raised to end every session: a token carries the version it was issued under.
+    token_version: Mapped[int] = mapped_column(default=0, server_default="0")

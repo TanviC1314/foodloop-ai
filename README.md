@@ -53,6 +53,7 @@ expiry-dated batches and every change is recorded.
 | In-app notifications and collection reminders ([who is told what](docs/notifications.md)) | Working |
 | Suggested collection times, each with its reason ([rules](docs/workflow.md#suggested-collection-times)) | Working |
 | Structured request logs and a system status screen ([what is logged](docs/monitoring.md)) | Working |
+| Password change, limits on password guessing, security headers ([what is and is not covered](docs/security.md)) | Working |
 | Email notifications | Planned |
 | Automated checks on every push and pull request ([what runs](docs/ci.md)) | Working |
 
@@ -282,6 +283,7 @@ send `Authorization: Bearer <token>` except for register, login and health.
 | Method and path | Purpose |
 |---|---|
 | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Accounts |
+| `POST /auth/password` | Change the password and sign out other sessions |
 | `POST /businesses`, `GET /businesses/me`, `PUT /businesses/me` | Business profile |
 | `GET`, `POST /products`; `PUT`, `DELETE /products/{id}` | Products |
 | `GET`, `POST /inventory`; `PUT`, `DELETE /inventory/{batch_id}` | Stock batches |
@@ -391,8 +393,9 @@ Not recorded yet.
   date.
 - Sales files need one row per product per day; transaction-level exports must be
   totalled first. Dates must be `YYYY-MM-DD`.
-- Sign-in has no password reset, refresh tokens or rate limiting, and the web client keeps
-  the token in `localStorage`. Do not expose this to the public internet yet.
+- There is no HTTPS, password reset or two-factor sign-in, and the web client keeps the
+  token in `localStorage`. Do not expose this to the public internet yet
+  ([security](docs/security.md)).
 - One business per owner account, and one timezone per installation.
 - The web client has no automated tests yet: CI only proves it type-checks and builds.
 - The dashboard has no date filter; [analytics](docs/analytics.md) has fixed periods only,

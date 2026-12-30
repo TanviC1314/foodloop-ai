@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 
-from app.core.errors import DomainError
+from app.core.errors import DomainError, TooManyAttemptsError
 
 logger = logging.getLogger("foodloop.errors")
 
@@ -15,7 +15,11 @@ logger = logging.getLogger("foodloop.errors")
 def add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     def domain_error(_: Request, error: DomainError) -> JSONResponse:
-        headers = {"WWW-Authenticate": "Bearer"} if error.status_code == 401 else None
+        headers = {}
+        if error.status_code == 401:
+            headers["WWW-Authenticate"] = "Bearer"
+        if isinstance(error, TooManyAttemptsError):
+            headers["Retry-After"] = str(error.retry_after)
         return JSONResponse(
             {"detail": error.message}, status_code=error.status_code, headers=headers
         )

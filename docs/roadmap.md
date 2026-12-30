@@ -35,7 +35,7 @@ Boxes are ticked only when the work is implemented and tested.
 
 - [x] CI with GitHub Actions (`ci: run checks on GitHub Actions`; [what runs](ci.md))
 - [x] Logging and monitoring (`feat: add request logging and a system screen`; [what is logged](monitoring.md))
-- [ ] Authentication hardening
+- [x] Authentication hardening (`feat: harden sign-in`; [what is still missing](security.md))
 - [ ] Performance
 - [ ] Cloud deployment
 - [ ] Pilot with a real shop or charity
